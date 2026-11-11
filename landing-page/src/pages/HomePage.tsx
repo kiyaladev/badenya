@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-
-const APP_URL = 'https://badenya.naimba.com';
+import { APP_URL, buttonPrimary, buttonSecondary, container, inputClass, labelClass } from '../ui';
 
 function FAQItem({ question, answer, isOpen, onClick }: {
   question: string;
@@ -11,24 +10,24 @@ function FAQItem({ question, answer, isOpen, onClick }: {
   onClick: () => void;
 }) {
   return (
-    <div className="bg-white rounded-xl shadow-md overflow-hidden">
+    <div>
       <button
         aria-expanded={isOpen}
         onClick={onClick}
-        className="w-full p-6 text-left flex items-center justify-between hover:bg-gray-50"
+        className="group flex w-full items-center justify-between gap-6 py-5 text-left"
       >
-        <h3 className="text-lg font-semibold text-gray-900 pr-4">{question}</h3>
+        <h3 className="text-base font-medium text-ink group-hover:text-accent sm:text-lg">{question}</h3>
         <svg
-          className={`w-5 h-5 text-blue-600 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          className={`h-5 w-5 flex-shrink-0 text-ink-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
           aria-hidden="true"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
-      {isOpen && <p className="px-6 pb-6 text-gray-600">{answer}</p>}
+      {isOpen && <p className="max-w-[62ch] pb-6 text-ink-muted">{answer}</p>}
     </div>
   );
 }
@@ -67,243 +66,213 @@ export default function HomePage() {
     }
   };
 
+  const features = [
+    {
+      id: 'feature-groups',
+      icon: <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />,
+      title: 'Gestion de groupes',
+      description: 'Créez vos groupes d\'épargne et attribuez les rôles : membre, trésorier, administrateur.',
+    },
+    {
+      id: 'feature-contributions',
+      icon: <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />,
+      title: 'Suivi des cotisations',
+      description: 'Suivez facilement toutes les contributions et les dépenses de votre groupe.',
+    },
+    {
+      id: 'feature-votes',
+      icon: <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />,
+      title: 'Votes démocratiques',
+      description: 'Prenez des décisions importantes ensemble grâce au système de vote intégré.',
+    },
+  ];
+
+  const steps = [
+    {
+      id: 'step-create',
+      step: '01',
+      title: 'Créez votre groupe',
+      description: 'Configurez votre groupe d\'épargne en quelques clics et invitez vos membres.',
+    },
+    {
+      id: 'step-save',
+      step: '02',
+      title: 'Commencez à épargner',
+      description: 'Gérez les cotisations, votez sur les dépenses et suivez votre progression.',
+    },
+  ];
+
+  const faqs = [
+    {
+      id: 'faq-create-group',
+      question: 'Comment créer un groupe d\'épargne ?',
+      answer: 'Ouvrez Badenya dans votre navigateur, créez votre compte puis suivez les étapes de création de groupe. Vous pourrez ensuite inviter vos membres.',
+    },
+    {
+      id: 'faq-security',
+      question: 'Mes données sont-elles protégées ?',
+      answer: 'Les échanges avec Badenya passent par HTTPS et l’accès à votre compte et à vos groupes est contrôlé selon votre rôle. Consultez notre politique de confidentialité pour connaître les données traitées.',
+    },
+    {
+      id: 'faq-pricing',
+      question: 'Combien coûte Badenya ?',
+      answer: 'Badenya est gratuit.',
+    },
+    {
+      id: 'faq-payments',
+      question: 'Comment sont gérés les paiements ?',
+      answer: 'Badenya enregistre les cotisations et dépenses déclarées par les membres et validées par les responsables du groupe. Les transferts d’argent sont réalisés séparément par les participants.',
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface text-ink">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-blue-50 via-white to-purple-50 py-20 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
+      <main>
+        {/* En-tête */}
+        <section className="border-b border-border">
+          <div className={`${container} grid items-center gap-12 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 lg:py-20`}>
             <div>
-              <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-                Gérez vos{' '}
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
-                  épargnes collectives
-                </span>{' '}
-                en toute simplicité
+              <h1 className="max-w-[16ch] text-[2rem] leading-[1.12] font-semibold tracking-[-0.025em] text-ink sm:text-[2.5rem] lg:text-5xl lg:leading-[1.08]">
+                Gérez vos épargnes collectives en toute simplicité
               </h1>
-              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-muted sm:text-xl">
                 Badenya vous aide à créer et gérer vos tontines et groupes d'épargne, directement depuis votre navigateur.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <a
-                  href={APP_URL}
-                  className="group bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-4 rounded-xl text-lg font-semibold text-center transition-all duration-300 shadow-lg hover:shadow-xl"
-                >
-                  <span className="flex items-center justify-center gap-2">
-                    Ouvrir l’application
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
-                  </span>
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                <a href={APP_URL} className={buttonPrimary}>
+                  Ouvrir l’application
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
                 </a>
-                <a
-                  href="#how-it-works"
-                  className="group bg-white hover:bg-gray-50 text-blue-600 px-8 py-4 rounded-xl text-lg font-semibold text-center transition-all duration-300 border-2 border-blue-600 hover:border-blue-700 hover:shadow-lg"
-                >
+                <a href="#how-it-works" className={buttonSecondary}>
                   En savoir plus
                 </a>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Features Section */}
-      <section id="features" className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <span className="text-blue-600 font-semibold text-sm uppercase tracking-wider">Fonctionnalités</span>
-            <h2 className="text-4xl font-bold text-gray-900 mt-2 mb-4">
-              Fonctionnalités puissantes
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Tout ce dont vous avez besoin pour gérer vos groupes d'épargne de manière efficace
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {[
-              {
-                id: 'feature-groups',
-                icon: (
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                ),
-                title: 'Gestion de groupes',
-                description: 'Créez vos groupes d\'épargne et attribuez les rôles : membre, trésorier, administrateur.',
-              },
-              {
-                id: 'feature-contributions',
-                icon: (
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                ),
-                title: 'Suivi des cotisations',
-                description: 'Suivez facilement toutes les contributions et les dépenses de votre groupe.',
-              },
-              {
-                id: 'feature-votes',
-                icon: (
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                ),
-                title: 'Votes démocratiques',
-                description: 'Prenez des décisions importantes ensemble grâce au système de vote intégré.',
-              },
-            ].map((feature) => (
-              <div
-                key={feature.id}
-                className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100"
-              >
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-50 to-purple-50 rounded-full flex items-center justify-center mb-6">
-                  {feature.icon}
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-                <p className="text-gray-600 leading-relaxed">{feature.description}</p>
+            <figure className="relative -mx-5 sm:mx-0">
+              <div className="flex justify-center overflow-hidden border-y border-border bg-canvas px-5 pt-10 sm:rounded-md sm:border sm:pt-12">
+                <img
+                  src="/app-cotisation.png"
+                  width={470}
+                  height={826}
+                  alt="Écran « Ajouter une cotisation » de l’application Badenya : groupe destinataire, montant en XOF, paiement par mobile money et choix de l’opérateur."
+                  className="block h-auto w-[248px] rounded-t-[18px] border border-b-0 border-border bg-surface sm:w-[280px] lg:w-[290px]"
+                  fetchPriority="high"
+                />
               </div>
-            ))}
+            </figure>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* How it works Section */}
-      <section id="how-it-works" className="py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <span className="text-blue-600 font-semibold text-sm uppercase tracking-wider">Guide</span>
-            <h2 className="text-4xl font-bold text-gray-900 mt-2 mb-4">
+        {/* Fonctionnalités */}
+        <section id="features" className="py-20 lg:py-28">
+          <div className={`${container} grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16`}>
+            <div className="lg:pt-8">
+              <h2 className="max-w-[18ch] text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2rem]">
+                Ce que Badenya fait pour votre groupe
+              </h2>
+              <p className="mt-4 max-w-[30rem] text-lg text-ink-muted">
+                Tout ce dont vous avez besoin pour gérer vos groupes d'épargne de manière efficace
+              </p>
+            </div>
+
+            <ul className="divide-y divide-border border-y border-border">
+              {features.map((feature) => (
+                <li key={feature.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-5 py-8 sm:gap-x-6">
+                  <svg className="mt-0.5 h-6 w-6 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
+                    {feature.icon}
+                  </svg>
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-[-0.01em]">{feature.title}</h3>
+                    <p className="mt-2 max-w-[52ch] leading-relaxed text-ink-muted">{feature.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Comment ça marche */}
+        <section id="how-it-works" className="border-y border-border bg-canvas py-20 lg:py-28">
+          <div className={container}>
+            <h2 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2rem]">
               Comment ça marche ?
             </h2>
-            <p className="text-xl text-gray-600">
+            <p className="mt-4 text-lg text-ink-muted">
               Commencez en 2 étapes simples
             </p>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {[
-              {
-                id: 'step-create',
-                step: '01',
-                title: 'Créez votre groupe',
-                description: 'Configurez votre groupe d\'épargne en quelques clics et invitez vos membres.',
-              },
-              {
-                id: 'step-save',
-                step: '02',
-                title: 'Commencez à épargner',
-                description: 'Gérez les cotisations, votez sur les dépenses et suivez votre progression.',
-              },
-            ].map((step, index) => (
-              <div key={step.id} className="relative"
-              >
-                <div className="bg-white p-8 rounded-xl shadow-lg">
-                  <div className="text-6xl font-bold text-blue-700 mb-4">{step.step}</div>
-                  <h3 className="text-2xl font-semibold text-gray-900 mb-3">{step.title}</h3>
-                  <p className="text-gray-600">{step.description}</p>
-                </div>
-                {index < 1 && (
-                  <div className="hidden md:block absolute top-1/2 -right-4 transform -translate-y-1/2">
-                    <svg
-                      className="w-8 h-8 text-blue-300"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M13 7l5 5m0 0l-5 5m5-5H6"
-                      />
-                    </svg>
-                  </div>
-                )}
-              </div>
-            ))}
+            <ol className="mt-12 grid gap-10 md:grid-cols-2 md:gap-12">
+              {steps.map((step) => (
+                <li key={step.id} className="border-t border-ink pt-6">
+                  <span className="text-sm font-medium text-ink-muted tabular-nums">{step.step}</span>
+                  <h3 className="mt-3 text-2xl font-semibold tracking-[-0.015em]">{step.title}</h3>
+                  <p className="mt-3 max-w-[44ch] leading-relaxed text-ink-muted">{step.description}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* FAQ Section */}
-      <section id="faq" className="py-24 bg-gray-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <span className="text-blue-600 font-semibold text-sm uppercase tracking-wider">FAQ</span>
-            <h2 className="text-4xl font-bold text-gray-900 mt-2 mb-4">
-              Questions fréquentes
-            </h2>
-            <p className="text-xl text-gray-600">
-              Tout ce que vous devez savoir sur Badenya
-            </p>
+        {/* FAQ */}
+        <section id="faq" className="py-20 lg:py-28">
+          <div className={`${container} grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16`}>
+            <div>
+              <h2 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[2rem]">
+                Questions fréquentes
+              </h2>
+              <p className="mt-4 text-lg text-ink-muted">
+                Tout ce que vous devez savoir sur Badenya
+              </p>
+            </div>
+
+            <div className="divide-y divide-border border-y border-border">
+              {faqs.map((faq, index) => (
+                <FAQItem
+                  key={faq.id}
+                  question={faq.question}
+                  answer={faq.answer}
+                  isOpen={openFAQ === index}
+                  onClick={() => setOpenFAQ(openFAQ === index ? null : index)}
+                />
+              ))}
+            </div>
           </div>
+        </section>
 
-          <div className="space-y-4">
-            {[
-              {
-                id: 'faq-create-group',
-                question: 'Comment créer un groupe d\'épargne ?',
-                answer: 'Ouvrez Badenya dans votre navigateur, créez votre compte puis suivez les étapes de création de groupe. Vous pourrez ensuite inviter vos membres.',
-              },
-              {
-                id: 'faq-security',
-                question: 'Mes données sont-elles protégées ?',
-                answer: 'Les échanges avec Badenya passent par HTTPS et l’accès à votre compte et à vos groupes est contrôlé selon votre rôle. Consultez notre politique de confidentialité pour connaître les données traitées.',
-              },
-              {
-                id: 'faq-pricing',
-                question: 'Combien coûte Badenya ?',
-                answer: 'Badenya est gratuit.',
-              },
-              {
-                id: 'faq-payments',
-                question: 'Comment sont gérés les paiements ?',
-                answer: 'Badenya enregistre les cotisations et dépenses déclarées par les membres et validées par les responsables du groupe. Les transferts d’argent sont réalisés séparément par les participants.',
-              },
-            ].map((faq, index) => (
-              <FAQItem
-                key={faq.id}
-                question={faq.question}
-                answer={faq.answer}
-                isOpen={openFAQ === index}
-                onClick={() => setOpenFAQ(openFAQ === index ? null : index)}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Download Section */}
-      <section id="download" className="py-24 bg-gradient-to-br from-blue-600 via-blue-700 to-purple-700 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div>
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              Prêt à commencer ?
-            </h2>
-            <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
-              Accédez à Badenya depuis votre navigateur pour gérer vos groupes
-            </p>
-            <a href={APP_URL} className="inline-flex rounded-xl bg-white px-8 py-4 font-bold text-blue-800 hover:bg-blue-50">Ouvrir l’application web</a>
+        {/* Démarrer */}
+        <section id="download" className="border-t border-border py-20 lg:py-28">
+          <div className={`${container} grid items-start gap-12 lg:grid-cols-2 lg:gap-16`}>
+            <div>
+              <h2 className="text-[2rem] leading-tight font-semibold tracking-[-0.025em] lg:text-5xl lg:leading-[1.08]">
+                Prêt à commencer ?
+              </h2>
+              <p className="mt-5 max-w-[32rem] text-lg text-ink-muted">
+                Accédez à Badenya depuis votre navigateur pour gérer vos groupes
+              </p>
+              <a href={APP_URL} className={`${buttonPrimary} mt-8`}>Ouvrir l’application web</a>
+            </div>
 
             {/* Newsletter */}
-            <div className="mt-12 rounded-xl bg-white/10 p-8">
-              <h3 className="text-2xl font-bold mb-4">Restez informé</h3>
-              <p className="mb-6 opacity-90">
+            <div className="rounded-md border border-border bg-canvas p-6 sm:p-8">
+              <h3 className="text-xl font-semibold">Restez informé</h3>
+              <p className="mt-2 text-ink-muted">
                 Inscrivez-vous à notre newsletter pour recevoir les dernières actualités
               </p>
-              <form onSubmit={handleNewsletterSubmit} className="max-w-md mx-auto flex flex-col sm:flex-row gap-4">
+              <form onSubmit={handleNewsletterSubmit} className="mt-6">
                 {newsletterSubmitted ? (
-                  <p className="text-white text-lg font-medium py-3">
+                  <p className="flex items-center gap-2 font-medium text-success" role="status">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
                     Votre inscription a été enregistrée.
                   </p>
                 ) : (
-                  <>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="flex-1">
-                      <label htmlFor="newsletter-email" className="block text-sm text-white/80 mb-1 text-left">
+                      <label htmlFor="newsletter-email" className={labelClass}>
                         Adresse email
                       </label>
                       <input
@@ -314,26 +283,26 @@ export default function HomePage() {
                         placeholder="Votre email"
                         required
                         pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$"
-                        className="w-full px-4 py-3 rounded-lg text-gray-900 focus:ring-2 focus:ring-white focus:outline-none"
+                        className={inputClass}
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={newsletterSubmitting}
-                      className="bg-gray-900 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-800 transition self-end disabled:opacity-50 disabled:cursor-not-allowed"
+                      className={`${buttonSecondary} py-2.5`}
                     >
                       {newsletterSubmitting ? '…' : 'S\'inscrire'}
                     </button>
-                  </>
+                  </div>
                 )}
                 {newsletterError && (
-                  <p className="text-white/80 text-sm mt-2" role="alert">{newsletterError}</p>
+                  <p className="mt-3 text-sm text-danger" role="alert">{newsletterError}</p>
                 )}
               </form>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <Footer />
     </div>

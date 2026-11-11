@@ -8,6 +8,7 @@ import groupService, { GroupMember } from '@/services/group.service';
 import userService, { User } from '@/services/user.service';
 import { shareGroupInvite } from '@/utils/shareInvite';
 import { Button, Icon, Loading } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 
 type JoinRequest = Awaited<ReturnType<typeof groupService.joinRequests>>[number];
 
@@ -24,6 +25,7 @@ export default function GroupMembersScreen() {
 
   const { groups, isLoading, fetchGroups, fetchGroupById } = useGroupStore();
   const { user } = useAuthStore();
+  const colors = useThemeStore(state => state.colors);
 
   const group = groups.find(g => g._id === groupId);
   const currentUserId = user?._id || user?.id;
@@ -145,7 +147,7 @@ export default function GroupMembersScreen() {
 
   if (!group) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-gray-950">
         <Text className="text-gray-600 dark:text-gray-300">Groupe non trouvé</Text>
       </View>
     );
@@ -160,16 +162,11 @@ export default function GroupMembersScreen() {
     return labels[role] || role;
   };
 
-  const getRoleBadgeStyle = (role: string) => {
-    switch (role) {
-      case 'admin':
-        return { bg: 'bg-purple-100', text: 'text-purple-700' };
-      case 'treasurer':
-        return { bg: 'bg-blue-100', text: 'text-blue-700' };
-      default:
-        return { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-700 dark:text-gray-200' };
-    }
-  };
+  // Rôles : badge neutre (canvas + ink-muted), quel que soit le rôle (charte).
+  const getRoleBadgeStyle = (_role: string) => ({
+    bg: 'bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700',
+    text: 'text-gray-600 dark:text-gray-300',
+  });
 
   const handleMemberAction = (member: GroupMember) => {
     if (!isCurrentUserAdmin || member.userId === currentUserId) return;
@@ -222,26 +219,26 @@ export default function GroupMembersScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-gray-50 dark:bg-gray-900"
+      className="flex-1 bg-gray-50 dark:bg-gray-950"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="px-6 mt-6 mb-6">
         {requests.length > 0 && (
           <View className="mb-6">
-            <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-3">
+            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3">
               Demandes en attente ({requests.length})
             </Text>
-            <View className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+            <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control overflow-hidden">
               {requests.map((request, index) => (
                 <View
                   key={request._id}
                   className={`px-4 py-4 ${
                     index !== requests.length - 1
-                      ? 'border-b border-gray-100 dark:border-gray-700'
+                      ? 'border-b border-gray-200 dark:border-gray-700'
                       : ''
                   }`}
                 >
-                  <Text className="text-gray-800 dark:text-gray-100 font-medium mb-3">
+                  <Text className="text-gray-900 dark:text-gray-100 font-medium mb-3">
                     {request.userId?.fullName || request.userId?.email || 'Utilisateur'}
                   </Text>
                   <View className="flex-row">
@@ -264,12 +261,12 @@ export default function GroupMembersScreen() {
           </View>
         )}
 
-        <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-4">
+        <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
           Membres ({group.members.length})
         </Text>
 
         {group.members.length > 0 ? (
-          <View className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control overflow-hidden">
             {group.members.map((member, index) => {
               const isActionable = isCurrentUserAdmin && member.userId !== currentUserId;
               const badgeStyle = getRoleBadgeStyle(member.role);
@@ -280,20 +277,20 @@ export default function GroupMembersScreen() {
                   disabled={!isActionable}
                   className={`flex-row items-center px-4 py-4 ${
                     index !== group.members.length - 1
-                      ? 'border-b border-gray-100 dark:border-gray-700'
+                      ? 'border-b border-gray-200 dark:border-gray-700'
                       : ''
-                  } ${isActionable ? 'active:bg-gray-50' : ''}`}
+                  } ${isActionable ? 'active:bg-gray-50 dark:active:bg-gray-700' : ''}`}
                 >
                   {/* Avatar */}
-                  <View className="w-12 h-12 bg-primary-100 rounded-full items-center justify-center mr-3">
-                    <Text className="text-lg font-bold text-primary-600">
+                  <View className="w-11 h-11 bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 rounded-full items-center justify-center mr-3">
+                    <Text className="text-base font-semibold text-gray-600 dark:text-gray-300">
                       {member.fullName?.[0]?.toUpperCase() || '?'}
                     </Text>
                   </View>
 
                   {/* Member Info */}
                   <View className="flex-1">
-                    <Text className="text-gray-800 dark:text-gray-100 font-medium mb-1">
+                    <Text className="text-gray-900 dark:text-gray-100 font-medium mb-1">
                       {member.fullName || 'Membre'}
                       {member.userId === currentUserId ? ' (Vous)' : ''}
                     </Text>
@@ -307,7 +304,7 @@ export default function GroupMembersScreen() {
                   </View>
 
                   {/* Role Badge */}
-                  <View className={`px-3 py-1 rounded-full ${badgeStyle.bg}`}>
+                  <View className={`px-2 py-0.5 rounded-badge ${badgeStyle.bg}`}>
                     <Text className={`text-xs font-medium ${badgeStyle.text}`}>
                       {getRoleLabel(member.role)}
                     </Text>
@@ -315,7 +312,7 @@ export default function GroupMembersScreen() {
 
                   {isActionable && (
                     <View className="ml-2 pl-1">
-                      <Icon name="ellipsis-v" size={14} color="#9ca3af" />
+                      <Icon name="ellipsis-v" size={14} color={colors.inkMuted} />
                     </View>
                   )}
                 </TouchableOpacity>
@@ -323,9 +320,9 @@ export default function GroupMembersScreen() {
             })}
           </View>
         ) : (
-          <View className="bg-white dark:bg-gray-800 rounded-xl p-8 items-center">
-            <Icon name="users" size={48} color="#0284c7" />
-            <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-2">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
+            <Icon name="users" size={40} color={colors.inkMuted} />
+            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
               Aucun membre
             </Text>
             <Text className="text-gray-600 dark:text-gray-300 text-sm text-center">
@@ -335,27 +332,29 @@ export default function GroupMembersScreen() {
         )}
         {canManageMembers && (
           <View className="mt-8">
-            <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-4">Inviter</Text>
+            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+              Inviter
+            </Text>
 
             {/* Share Invite Card */}
             <TouchableOpacity
               onPress={() => shareGroupInvite(group)}
-              className="flex-row items-center justify-between bg-primary-50 dark:bg-gray-800 border border-primary-200 rounded-xl p-4 mb-5 active:bg-primary-100"
+              className="flex-row items-center justify-between bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-5 active:bg-gray-50 dark:active:bg-gray-700"
             >
               <View className="flex-row items-center flex-1 mr-3">
-                <View className="w-10 h-10 bg-primary-600 rounded-full items-center justify-center mr-3">
-                  <Icon name="share-alt" size={16} color="#ffffff" />
+                <View className="w-6 items-center mr-3">
+                  <Icon name="share-alt" size={16} color={colors.inkMuted} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-primary-900 dark:text-primary-100 font-bold text-sm">
+                  <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm">
                     Inviter via WhatsApp ou SMS
                   </Text>
-                  <Text className="text-primary-700 dark:text-primary-200 text-xs">
+                  <Text className="text-gray-600 dark:text-gray-300 text-xs">
                     Partagez directement le code et le lien d'invitation
                   </Text>
                 </View>
               </View>
-              <Icon name="chevron-right" size={14} color="#0284c7" />
+              <Icon name="chevron-right" size={14} color={colors.inkSubtle} />
             </TouchableOpacity>
 
             <Text className="text-gray-600 dark:text-gray-300 mb-3">
@@ -364,12 +363,12 @@ export default function GroupMembersScreen() {
 
             {/* Search Box */}
             <View className="mb-4">
-              <View className="flex-row items-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 mb-2">
-                <Icon name="search" size={18} color="#9ca3af" />
+              <View className="flex-row items-center bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2 mb-2">
+                <Icon name="search" size={18} color={colors.inkMuted} />
                 <TextInput
-                  className="flex-1 text-gray-800 dark:text-gray-100 py-2 ml-2"
+                  className="flex-1 text-gray-900 dark:text-gray-100 py-2 ml-2"
                   placeholder="Email ou téléphone..."
-                  placeholderTextColor="#9ca3af"
+                  placeholderTextColor={colors.placeholder}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   onSubmitEditing={handleSearch}
@@ -399,34 +398,32 @@ export default function GroupMembersScreen() {
                   <TouchableOpacity
                     key={result._id}
                     onPress={() => toggleUserSelection(result._id)}
-                    className={`bg-white dark:bg-gray-800 p-4 rounded-lg mb-3 border-2 ${
+                    className={`p-4 rounded-control mb-3 border ${
                       selectedUsers.has(result._id)
-                        ? 'border-primary-600 bg-primary-50 dark:bg-gray-800'
-                        : 'border-gray-200 dark:border-gray-600'
+                        ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950'
+                        : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
                     }`}
                   >
                     <View className="flex-row items-center justify-between">
                       <View className="flex-1">
-                        <Text className="text-gray-800 dark:text-gray-100 font-semibold text-base mb-1">
+                        <Text className="text-gray-900 dark:text-gray-100 font-semibold text-base mb-1">
                           {result.fullName}
                         </Text>
                         <View className="flex-row items-center mb-1">
-                          <Icon name="envelope" size={13} color="#6b7280" />
+                          <Icon name="envelope" size={13} color={colors.inkMuted} />
                           <Text className="text-gray-600 dark:text-gray-300 text-sm ml-2">
                             {result.email}
                           </Text>
                         </View>
                         <View className="flex-row items-center">
-                          <Icon name="mobile" size={13} color="#6b7280" />
+                          <Icon name="mobile" size={13} color={colors.inkMuted} />
                           <Text className="text-gray-600 dark:text-gray-300 text-sm ml-2">
                             {result.phone}
                           </Text>
                         </View>
                       </View>
                       {selectedUsers.has(result._id) && (
-                        <View className="bg-primary-600 w-8 h-8 rounded-full items-center justify-center">
-                          <Icon name="check" size={16} color="#ffffff" />
-                        </View>
+                        <Icon name="check" size={16} color={colors.accent} />
                       )}
                     </View>
                   </TouchableOpacity>

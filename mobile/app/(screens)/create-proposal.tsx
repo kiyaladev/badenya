@@ -7,6 +7,7 @@ import { useGroupStore } from '@/store/groupStore';
 import { Button, EmptyState, Icon, Input, Loading } from '@/components/ui';
 import type { IconName } from '@/components/ui/Icon';
 import { TRANSACTION_CATEGORY_LABELS } from '@/constants/labels';
+import { useThemeStore } from '@/store/themeStore';
 
 type ProposalCategory = 'loan' | 'investment' | 'charity' | 'event' | 'emergency' | 'other';
 
@@ -16,6 +17,7 @@ export default function CreateProposalScreen() {
   const { createProposal, isLoading: isSubmitting } = useProposalStore();
   const { groups, fetchGroups, isLoading: isGroupsLoading } = useGroupStore();
 
+  const colors = useThemeStore(state => state.colors);
   const [selectedGroupId, setSelectedGroupId] = useState<string>(routeGroupId || '');
 
   useEffect(() => {
@@ -118,7 +120,7 @@ export default function CreateProposalScreen() {
 
   if (groups.length === 0) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 items-center justify-center px-6">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
         <EmptyState
           title="Aucun groupe actif"
           description="Vous devez faire partie d'un groupe d'épargne pour créer une proposition de dépense."
@@ -131,14 +133,14 @@ export default function CreateProposalScreen() {
 
   if (!group) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 items-center justify-center px-6">
-        <Icon name="times-circle" size={48} color="#dc2626" />
-        <Text className="text-gray-800 dark:text-gray-100 text-xl font-bold mb-2">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
+        <Icon name="times-circle" size={48} color={colors.inkMuted} />
+        <Text className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2">
           Groupe introuvable
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="bg-primary-600 py-3 px-6 rounded-lg"
+          className="bg-primary-600 active:bg-primary-700 py-3 px-6 rounded-control mt-2"
         >
           <Text className="text-white font-semibold">Retour</Text>
         </TouchableOpacity>
@@ -147,7 +149,7 @@ export default function CreateProposalScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <View className="px-6 py-6">
         {/* Header */}
         <View className="mb-6">
@@ -162,7 +164,7 @@ export default function CreateProposalScreen() {
             <Text className="text-gray-700 dark:text-gray-200 font-medium mb-2">
               Groupe concerné *
             </Text>
-            <View className="bg-white dark:bg-gray-800 rounded-xl border border-gray-300 overflow-hidden">
+            <View className="bg-white dark:bg-gray-800 rounded-control border border-gray-200 dark:border-gray-700 overflow-hidden">
               {groups.map((g, index) => {
                 const isSelected = g._id === selectedGroupId;
                 return (
@@ -171,30 +173,30 @@ export default function CreateProposalScreen() {
                     onPress={() => setSelectedGroupId(g._id)}
                     className={`flex-row items-center justify-between p-3.5 ${
                       index !== groups.length - 1
-                        ? 'border-b border-gray-200 dark:border-gray-600'
+                        ? 'border-b border-gray-200 dark:border-gray-700'
                         : ''
-                    } ${isSelected ? 'bg-primary-50/60' : ''}`}
+                    } ${isSelected ? 'bg-primary-50 dark:bg-primary-950' : ''}`}
                   >
                     <View className="flex-row items-center flex-1 mr-3">
-                      <View
-                        className={`w-9 h-9 rounded-full items-center justify-center mr-3 ${
-                          isSelected ? 'bg-primary-600' : 'bg-gray-100 dark:bg-gray-700'
-                        }`}
-                      >
-                        <Icon name="users" size={16} color={isSelected ? '#ffffff' : '#4b5563'} />
+                      <View className="w-6 items-center mr-3">
+                        <Icon
+                          name="users"
+                          size={16}
+                          color={isSelected ? colors.accent : colors.inkMuted}
+                        />
                       </View>
                       <View className="flex-1">
                         <Text
                           className={`font-medium ${
                             isSelected
-                              ? 'text-primary-700 font-semibold'
+                              ? 'text-primary-700 dark:text-primary-400 font-semibold'
                               : 'text-gray-800 dark:text-gray-100'
                           }`}
                           numberOfLines={1}
                         >
                           {g.name}
                         </Text>
-                        <Text className="text-gray-500 dark:text-gray-400 text-xs">
+                        <Text className="text-gray-500 dark:text-gray-400 text-xs tabular-nums">
                           {g.balance.toLocaleString()} {g.currency} disponible • {g.members.length}{' '}
                           membres
                         </Text>
@@ -202,11 +204,13 @@ export default function CreateProposalScreen() {
                     </View>
                     <View
                       className={`w-5 h-5 rounded-full border-2 items-center justify-center ${
-                        isSelected ? 'border-primary-600 bg-primary-600' : 'border-gray-300'
+                        isSelected
+                          ? 'border-primary-600 dark:border-primary-400'
+                          : 'border-gray-300 dark:border-gray-600'
                       }`}
                     >
                       {isSelected && (
-                        <View className="w-2.5 h-2.5 rounded-full bg-white dark:bg-gray-800" />
+                        <View className="w-2.5 h-2.5 rounded-full bg-primary-600 dark:bg-primary-400" />
                       )}
                     </View>
                   </TouchableOpacity>
@@ -269,14 +273,24 @@ export default function CreateProposalScreen() {
                 <TouchableOpacity
                   key={cat.value}
                   onPress={() => setFormData({ ...formData, category: cat.value })}
-                  className={`flex-row items-center px-4 py-3 rounded-lg border-2 ${
+                  className={`flex-row items-center px-4 py-3 rounded-control border ${
                     isSelected
-                      ? 'border-primary-600 bg-primary-50 dark:bg-gray-800'
-                      : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800'
+                      ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950'
+                      : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
                   }`}
                 >
-                  <Icon name={cat.icon} size={14} color={isSelected ? '#0284c7' : '#6b7280'} />
-                  <Text className="ml-2 font-medium text-gray-800 dark:text-gray-100">
+                  <Icon
+                    name={cat.icon}
+                    size={14}
+                    color={isSelected ? colors.accent : colors.inkMuted}
+                  />
+                  <Text
+                    className={`ml-2 font-medium ${
+                      isSelected
+                        ? 'text-primary-700 dark:text-primary-400'
+                        : 'text-gray-900 dark:text-gray-100'
+                    }`}
+                  >
                     {TRANSACTION_CATEGORY_LABELS[cat.value]}
                   </Text>
                 </TouchableOpacity>

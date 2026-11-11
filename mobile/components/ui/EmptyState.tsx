@@ -25,15 +25,14 @@ export default function EmptyState({
 
   const containerStyle: ViewStyle = {
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: isCompact ? 24 : 32,
     alignItems: 'center',
   };
+  // Icône seule, en ink-muted, sans tuile de fond (charte).
   const iconContainerStyle = {
-    width: isCompact ? 64 : 80,
-    height: isCompact ? 64 : 80,
-    borderRadius: isCompact ? 32 : 40,
-    backgroundColor: '#f0f9ff',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     marginBottom: isCompact ? 12 : 16,
@@ -53,15 +52,16 @@ export default function EmptyState({
     marginBottom: onAction ? 16 : 0,
   };
   const actionStyle = {
-    backgroundColor: '#0284c7',
+    backgroundColor: colors.accent,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 6,
+    gap: 8,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
   };
   const actionTextStyle = {
-    color: '#ffffff',
+    color: colors.onAccent,
     fontWeight: '600' as const,
     fontSize: 14,
   };
@@ -71,7 +71,7 @@ export default function EmptyState({
       {/* Monochrome icon */}
       {icon && (
         <View style={iconContainerStyle}>
-          <Icon name={icon} size={isCompact ? 24 : 32} color="#0284c7" />
+          <Icon name={icon} size={isCompact ? 24 : 32} color={colors.inkMuted} />
         </View>
       )}
 
@@ -84,7 +84,7 @@ export default function EmptyState({
       {/* Action Button */}
       {actionLabel && onAction && (
         <TouchableOpacity onPress={onAction} style={actionStyle} activeOpacity={0.8}>
-          <Icon name="plus" size={14} color="#ffffff" />
+          <Icon name="plus" size={14} color={colors.onAccent} />
           <Text style={actionTextStyle}>{actionLabel}</Text>
         </TouchableOpacity>
       )}

@@ -9,8 +9,8 @@ export default function Unsubscribe() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   return (
-    <View className="flex-1 justify-center p-6 bg-white dark:bg-gray-900">
-      <Text className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+    <View className="flex-1 justify-center p-6 bg-white dark:bg-gray-950">
+      <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
         Se désabonner de la newsletter
       </Text>
       <Text className="text-gray-700 dark:text-gray-200 mb-4">
@@ -23,7 +23,7 @@ export default function Unsubscribe() {
       )}
       <TouchableOpacity
         disabled={busy || done || !token}
-        className="bg-primary-600 rounded-lg p-4"
+        className="bg-primary-600 active:bg-primary-700 rounded-control p-4"
         onPress={async () => {
           setBusy(true);
           try {
@@ -37,12 +37,12 @@ export default function Unsubscribe() {
           }
         }}
       >
-        <Text className="text-white text-center">
+        <Text className="text-white text-center font-semibold">
           {done ? 'Désabonné' : busy ? 'En cours…' : 'Confirmer le désabonnement'}
         </Text>
       </TouchableOpacity>
       {!token && (
-        <Text className="text-red-600 mt-4">
+        <Text className="text-danger dark:text-danger-dark mt-4">
           Lien invalide : utilisez le lien présent dans votre email.
         </Text>
       )}

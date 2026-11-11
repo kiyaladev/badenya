@@ -30,32 +30,32 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+        <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
+          <div role="alert" className="w-full max-w-md rounded-md border border-border bg-surface p-8">
+            <h2 className="mb-2 flex items-center gap-2 text-xl font-semibold text-ink">
+              <svg className="h-5 w-5 shrink-0 text-danger" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" /><path d="M12 8v4" /><path d="M12 16h.01" />
               </svg>
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Une erreur est survenue</h2>
-            <p className="text-gray-600 mb-6">
+              Une erreur est survenue
+            </h2>
+            <p className="mb-6 text-sm text-ink-muted">
               L'application a rencontré une erreur inattendue. Veuillez réessayer.
             </p>
             {this.state.error && (
-              <p className="text-sm text-gray-500 bg-gray-50 rounded-lg p-3 mb-6 break-words">
+              <p className="mb-6 rounded-md bg-canvas p-3 text-sm break-words text-ink-muted">
                 {this.state.error.message}
               </p>
             )}
-            <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={this.handleReset}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover"
               >
                 Réessayer
               </button>
               <button
                 onClick={() => { window.location.href = '/dashboard'; }}
-                className="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium py-2.5 px-4 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-canvas"
               >
                 Retour au tableau de bord
               </button>

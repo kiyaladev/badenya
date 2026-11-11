@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Logo from './Logo';
+import { APP_URL, buttonPrimary, container } from '../ui';
+
+const navLink = 'text-ink-muted transition-colors hover:text-ink';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -9,19 +13,32 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', close);
   }, []);
   const links = <>
-    <a href="/#features" onClick={() => setOpen(false)}>Produit</a>
-    <Link to="/about" onClick={() => setOpen(false)}>À propos</Link>
-    <Link to="/contact" onClick={() => setOpen(false)}>Contact</Link>
-    <a href="https://badenya.naimba.com" className="rounded-xl bg-blue-700 px-5 py-3 text-white hover:bg-blue-800" onClick={() => setOpen(false)}>Ouvrir l’application</a>
+    <a href="/#features" className={navLink} onClick={() => setOpen(false)}>Produit</a>
+    <Link to="/about" className={navLink} onClick={() => setOpen(false)}>À propos</Link>
+    <Link to="/contact" className={navLink} onClick={() => setOpen(false)}>Contact</Link>
+    <a href={APP_URL} className={`${buttonPrimary} px-4 py-2 text-sm`} onClick={() => setOpen(false)}>Ouvrir l’application</a>
   </>;
-  return <nav aria-label="Navigation principale" className="sticky top-0 z-50 bg-white shadow-sm">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex justify-between items-center h-16 gap-4">
-        <Link to="/" className="flex items-center gap-3 font-bold text-2xl text-blue-700"><span className="rounded-xl bg-blue-700 text-white w-10 h-10 flex items-center justify-center">B</span>Badenya</Link>
-        <div className="hidden lg:flex items-center gap-7 font-medium text-gray-700">{links}</div>
-        <button id="menu-toggle" className="lg:hidden rounded-lg p-3 text-gray-900" aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>{open ? '✕' : '☰'}</button>
+  return <nav aria-label="Navigation principale" className="sticky top-0 z-50 border-b border-border bg-surface">
+    <div className={container}>
+      <div className="flex h-16 items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-ink">
+          <Logo />Badenya
+        </Link>
+        <div className="hidden items-center gap-8 text-sm font-medium lg:flex">{links}</div>
+        <button
+          id="menu-toggle"
+          className="-mr-2 rounded-md p-2.5 text-ink hover:bg-canvas lg:hidden"
+          aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          onClick={() => setOpen(!open)}
+        >
+          <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true">
+            {open ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}
+          </svg>
+        </button>
       </div>
-      {open && <div id="mobile-menu" className="lg:hidden flex flex-col gap-5 py-5 border-t border-gray-200 font-medium text-gray-700">{links}</div>}
+      {open && <div id="mobile-menu" className="flex flex-col items-start gap-5 border-t border-border py-5 text-base font-medium lg:hidden">{links}</div>}
     </div>
   </nav>;
 }

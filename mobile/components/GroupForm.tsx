@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useGroupStore } from '@/store/groupStore';
 import { useAuthStore } from '@/store/authStore';
+import { useThemeStore } from '@/store/themeStore';
 import { Button, Icon, Input, Loading } from '@/components/ui';
 import {
   SUPPORTED_CURRENCIES,
@@ -57,6 +58,7 @@ export default function GroupForm(props: GroupFormProps) {
   const groupId = isEdit ? props.groupId : undefined;
   const { groups, createGroup, updateGroup, deleteGroup, fetchGroups, isLoading } = useGroupStore();
   const { user } = useAuthStore();
+  const colors = useThemeStore(state => state.colors);
   const group = groupId ? groups.find(g => g._id === groupId) : undefined;
 
   const [form, setForm] = useState<FormState>(() => fromGroup(group));
@@ -199,16 +201,18 @@ export default function GroupForm(props: GroupFormProps) {
   }
 
   const chipClass = (active: boolean) =>
-    `px-4 py-2 mr-2 mb-2 rounded-lg border ${
+    `px-4 py-2 mr-2 mb-2 rounded-control border ${
       active
-        ? 'border-primary-600 bg-primary-50 dark:bg-gray-800'
-        : 'border-gray-300 bg-white dark:bg-gray-800'
+        ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950'
+        : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
     }`;
   const chipTextClass = (active: boolean) =>
-    active ? 'text-primary-600 font-medium' : 'text-gray-700 dark:text-gray-200';
+    active
+      ? 'text-primary-700 dark:text-primary-400 font-medium'
+      : 'text-gray-700 dark:text-gray-200';
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900" keyboardShouldPersistTaps="handled">
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950" keyboardShouldPersistTaps="handled">
       <View className="px-6 py-6">
         <View className="mb-4">
           <Input
@@ -243,7 +247,11 @@ export default function GroupForm(props: GroupFormProps) {
               className={`flex-row items-center ${chipClass(form.type === type)}`}
               onPress={() => set({ type })}
             >
-              <Icon name={GROUP_TYPE_ICONS[type]} size={14} color="#0284c7" />
+              <Icon
+                name={GROUP_TYPE_ICONS[type]}
+                size={14}
+                color={form.type === type ? colors.accent : colors.inkMuted}
+              />
               <Text className={`ml-2 ${chipTextClass(form.type === type)}`}>
                 {GROUP_TYPE_LABELS[type]}
               </Text>
@@ -330,7 +338,7 @@ export default function GroupForm(props: GroupFormProps) {
             error={errors.dueDay}
           />
         )}
-        <Text className="text-gray-500 mb-4">
+        <Text className="text-gray-600 dark:text-gray-400 mb-4">
           Les jours absents sont reportés au dernier jour du mois. Après une interruption, un seul
           rappel regroupe les échéances manquées.
         </Text>
@@ -339,14 +347,15 @@ export default function GroupForm(props: GroupFormProps) {
           <Switch
             accessibilityLabel="Rappels de cotisation"
             value={form.autoReminder}
+            trackColor={{ true: colors.accent, false: colors.border }}
             onValueChange={autoReminder => set({ autoReminder })}
           />
         </View>
 
         {!isEdit && (
-          <View className="flex-row items-center justify-between bg-white dark:bg-gray-800 rounded-lg p-4 mb-6">
+          <View className="flex-row items-center justify-between bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-6">
             <View className="flex-1 mr-3">
-              <Text className="text-gray-800 dark:text-gray-100 font-medium">Groupe privé</Text>
+              <Text className="text-gray-900 dark:text-gray-100 font-medium">Groupe privé</Text>
               <Text className="text-gray-500 dark:text-gray-400 text-xs mt-1">
                 {form.isPrivate
                   ? 'Accessible uniquement sur invitation'
@@ -355,6 +364,7 @@ export default function GroupForm(props: GroupFormProps) {
             </View>
             <Switch
               value={form.isPrivate}
+              trackColor={{ true: colors.accent, false: colors.border }}
               onValueChange={isPrivate => set({ isPrivate })}
               accessibilityLabel="Groupe privé"
             />
@@ -378,7 +388,8 @@ export default function GroupForm(props: GroupFormProps) {
             <Button
               title="Archiver le groupe"
               onPress={handleArchive}
-              variant="danger"
+              // Charte : action destructive en bouton secondaire ; le rouge est dans la confirmation.
+              variant="outline"
               disabled={isLoading || isArchiving}
               loading={isArchiving}
             />

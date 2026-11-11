@@ -9,6 +9,7 @@ import groupService, { type Group, type GroupType } from '@/services/group.servi
 import { getErrorMessage } from '@/utils/errorHandler';
 import { Icon, Loading, Badge } from '@/components/ui';
 import { getFrequencyLabel, getGroupTypeLabel } from '@/constants/labels';
+import { useThemeStore } from '@/store/themeStore';
 
 interface PublicCommunityGroup {
   id: string;
@@ -48,6 +49,7 @@ export default function GroupsScreen() {
 
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useThemeStore(state => state.colors);
 
   const { groups, isLoading, fetchGroups } = useGroupStore();
 
@@ -124,36 +126,42 @@ export default function GroupsScreen() {
   );
 
   return (
-    <View className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <View className="flex-1 bg-gray-50 dark:bg-gray-950">
       {/* Header */}
       <View
-        className="bg-white dark:bg-gray-800 px-6 pb-2 border-b border-gray-200 dark:border-gray-600"
+        className="bg-white dark:bg-gray-800 px-6 pb-2 border-b border-gray-200 dark:border-gray-700"
         style={{ paddingTop: insets.top + 16 }}
       >
         <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-2xl font-bold text-gray-800 dark:text-gray-100">Mes groupes</Text>
+          <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+            Mes groupes
+          </Text>
           <TouchableOpacity
             onPress={() => router.push('/(screens)/create-group')}
             accessibilityRole="button"
             accessibilityLabel="Créer un groupe"
-            className="flex-row items-center px-3 py-2 rounded-lg bg-primary-50 dark:bg-gray-700"
+            className="flex-row items-center px-3 py-2 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
           >
-            <Icon name="plus" size={14} color="#0284c7" />
-            <Text className="text-primary-700 font-semibold text-sm ml-1.5">Créer</Text>
+            <Icon name="plus" size={14} color={colors.inkMuted} />
+            <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm ml-1.5">
+              Créer
+            </Text>
           </TouchableOpacity>
         </View>
 
         {/* Top Segmented Tabs */}
-        <View className="flex-row bg-gray-100 dark:bg-gray-700 p-1 rounded-xl mb-3">
+        <View className="flex-row bg-gray-100 dark:bg-gray-700 p-1 rounded-control mb-3">
           <TouchableOpacity
             onPress={() => setActiveTab('my_groups')}
-            className={`flex-1 py-2 rounded-lg items-center ${
-              activeTab === 'my_groups' ? 'bg-white dark:bg-gray-800 shadow-sm' : ''
+            className={`flex-1 py-2 rounded-control items-center ${
+              activeTab === 'my_groups' ? 'bg-white dark:bg-gray-800' : ''
             }`}
           >
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'my_groups' ? 'text-primary-700' : 'text-gray-500 dark:text-gray-400'
+                activeTab === 'my_groups'
+                  ? 'text-primary-700 dark:text-primary-400'
+                  : 'text-gray-600 dark:text-gray-400'
               }`}
             >
               Mes groupes ({groups.length})
@@ -161,13 +169,15 @@ export default function GroupsScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setActiveTab('discover')}
-            className={`flex-1 py-2 rounded-lg items-center ${
-              activeTab === 'discover' ? 'bg-white dark:bg-gray-800 shadow-sm' : ''
+            className={`flex-1 py-2 rounded-control items-center ${
+              activeTab === 'discover' ? 'bg-white dark:bg-gray-800' : ''
             }`}
           >
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'discover' ? 'text-primary-700' : 'text-gray-500 dark:text-gray-400'
+                activeTab === 'discover'
+                  ? 'text-primary-700 dark:text-primary-400'
+                  : 'text-gray-600 dark:text-gray-400'
               }`}
             >
               Découvrir
@@ -176,8 +186,8 @@ export default function GroupsScreen() {
         </View>
 
         {/* Search Bar */}
-        <View className="flex-row items-center bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg mb-2">
-          <Icon name="search" size={16} color="#9ca3af" style={searchIconStyle} />
+        <View className="flex-row items-center bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-control mb-2">
+          <Icon name="search" size={16} color={colors.inkMuted} style={searchIconStyle} />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -186,7 +196,8 @@ export default function GroupsScreen() {
                 ? 'Rechercher parmi mes groupes...'
                 : 'Rechercher un groupe public...'
             }
-            className="flex-1 text-sm text-gray-800 dark:text-gray-100 py-1"
+            placeholderTextColor={colors.placeholder}
+            className="flex-1 text-sm text-gray-900 dark:text-gray-100 py-1"
           />
         </View>
       </View>
@@ -205,11 +216,11 @@ export default function GroupsScreen() {
                   return (
                     <TouchableOpacity
                       key={filter.value}
-                      className={`px-4 py-2 rounded-full mr-2 ${active ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-600'}`}
+                      className={`px-4 py-2 rounded-control border mr-2 ${active ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'}`}
                       onPress={() => setSelectedFilter(filter.value)}
                     >
                       <Text
-                        className={`font-medium ${active ? 'text-white' : 'text-gray-700 dark:text-gray-200'}`}
+                        className={`font-medium ${active ? 'text-primary-700 dark:text-primary-400' : 'text-gray-700 dark:text-gray-200'}`}
                       >
                         {filter.label}
                       </Text>
@@ -225,9 +236,9 @@ export default function GroupsScreen() {
                 <Loading />
               ) : filteredGroups.length === 0 ? (
                 /* Empty State */
-                <View className="bg-white dark:bg-gray-800 rounded-xl p-8 items-center">
-                  <Icon name="users" size={48} color="#0284c7" />
-                  <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-2">
+                <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
+                  <Icon name="users" size={40} color={colors.inkMuted} />
+                  <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
                     {searchQuery ? 'Aucun groupe trouvé' : 'Aucun groupe'}
                   </Text>
                   <Text className="text-gray-600 dark:text-gray-300 text-sm text-center mb-6">
@@ -237,11 +248,13 @@ export default function GroupsScreen() {
                   </Text>
                   {!searchQuery && (
                     <TouchableOpacity
-                      className="bg-primary-600 px-6 py-3 rounded-lg flex-row items-center"
+                      className="bg-primary-600 px-6 py-3 rounded-control flex-row items-center"
                       onPress={() => router.push('/(screens)/create-group')}
                     >
-                      <Icon name="plus" size={14} color="#ffffff" />
-                      <Text className="text-white text-base font-bold ml-2">Créer un groupe</Text>
+                      <Icon name="plus" size={14} color={colors.onAccent} />
+                      <Text className="text-white text-base font-semibold ml-2">
+                        Créer un groupe
+                      </Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -255,12 +268,10 @@ export default function GroupsScreen() {
           /* Discover & Join Screen */
           <View className="px-6 mt-4 mb-8">
             {/* Join by Invitation Code */}
-            <View className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-600 mb-6 shadow-sm">
+            <View className="bg-white dark:bg-gray-800 p-5 rounded-control border border-gray-200 dark:border-gray-700 mb-6">
               <View className="flex-row items-center mb-2">
-                <View className="w-8 h-8 rounded-full bg-primary-100 items-center justify-center mr-2">
-                  <Icon name="key" size={14} color="#0284c7" />
-                </View>
-                <Text className="text-gray-800 dark:text-gray-100 font-bold text-base">
+                <Icon name="key" size={14} color={colors.inkMuted} style={searchIconStyle} />
+                <Text className="text-gray-900 dark:text-gray-100 font-semibold text-base">
                   Rejoindre avec un code
                 </Text>
               </View>
@@ -272,31 +283,32 @@ export default function GroupsScreen() {
                   value={inviteCode}
                   onChangeText={setInviteCode}
                   placeholder="Ex: 8F2A9C"
+                  placeholderTextColor={colors.placeholder}
                   autoCapitalize="characters"
-                  className="flex-1 bg-gray-100 dark:bg-gray-700 px-4 py-2.5 rounded-lg text-sm font-semibold uppercase text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-600"
+                  className="flex-1 bg-white dark:bg-gray-800 px-4 py-2.5 rounded-control text-sm font-semibold uppercase text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700"
                 />
                 <TouchableOpacity
                   onPress={handleJoinByCode}
-                  className="bg-primary-600 px-5 py-2.5 rounded-lg items-center justify-center"
+                  className="bg-primary-600 px-5 py-2.5 rounded-control items-center justify-center"
                 >
-                  <Text className="text-white font-bold text-sm">Valider</Text>
+                  <Text className="text-white font-semibold text-sm">Valider</Text>
                 </TouchableOpacity>
               </View>
             </View>
 
             {/* Public Community Groups List */}
             <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold">
+              <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold">
                 Groupes publics actifs
               </Text>
-              <Badge variant="primary" size="sm">
+              <Badge variant="default" size="sm">
                 Communauté
               </Badge>
             </View>
 
             <View className="space-y-4">
               {discoveryError && (
-                <Text accessibilityRole="alert" className="text-red-600 mb-4">
+                <Text accessibilityRole="alert" className="text-danger dark:text-danger-dark mb-4">
                   {discoveryError}
                 </Text>
               )}
@@ -310,46 +322,37 @@ export default function GroupsScreen() {
                 return (
                   <View
                     key={pGroup.id}
-                    className="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-600 shadow-sm mb-4"
+                    className="bg-white dark:bg-gray-800 p-5 rounded-control border border-gray-200 dark:border-gray-700 mb-4"
                   >
                     <View className="mb-2">
-                      <Badge
-                        variant={
-                          pGroup.type === 'tontine'
-                            ? 'warning'
-                            : pGroup.type === 'project'
-                              ? 'info'
-                              : 'primary'
-                        }
-                        size="sm"
-                      >
+                      <Badge variant="default" size="sm">
                         {getGroupTypeLabel(pGroup.type)}
                       </Badge>
                     </View>
 
-                    <Text className="text-gray-900 dark:text-gray-50 font-bold text-base mb-1">
+                    <Text className="text-gray-900 dark:text-gray-50 font-semibold text-base mb-1">
                       {pGroup.name}
                     </Text>
                     <Text className="text-gray-600 dark:text-gray-300 text-xs leading-relaxed mb-3">
                       {pGroup.description}
                     </Text>
 
-                    <View className="flex-row justify-between bg-gray-50 dark:bg-gray-900 p-3 rounded-lg mb-3">
+                    <View className="flex-row justify-between bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 p-3 rounded-control mb-3">
                       <View>
-                        <Text className="text-gray-400 text-xs">Cotisation</Text>
-                        <Text className="text-gray-800 dark:text-gray-100 font-bold text-sm">
+                        <Text className="text-gray-600 dark:text-gray-400 text-xs">Cotisation</Text>
+                        <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm tabular-nums">
                           {pGroup.contributionAmount.toLocaleString()} {pGroup.currency}
                         </Text>
                       </View>
                       <View>
-                        <Text className="text-gray-400 text-xs">Fréquence</Text>
-                        <Text className="text-gray-800 dark:text-gray-100 font-semibold text-sm">
+                        <Text className="text-gray-600 dark:text-gray-400 text-xs">Fréquence</Text>
+                        <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm">
                           {getFrequencyLabel(pGroup.frequency)}
                         </Text>
                       </View>
                       <View>
-                        <Text className="text-gray-400 text-xs">Membres</Text>
-                        <Text className="text-gray-800 dark:text-gray-100 font-semibold text-sm">
+                        <Text className="text-gray-600 dark:text-gray-400 text-xs">Membres</Text>
+                        <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm tabular-nums">
                           {pGroup.membersCount} personnes
                         </Text>
                       </View>
@@ -358,22 +361,22 @@ export default function GroupsScreen() {
                     <TouchableOpacity
                       onPress={() => handleRequestJoinPublicGroup(pGroup)}
                       disabled={isRequested}
-                      className={`py-3 rounded-lg flex-row items-center justify-center ${
+                      className={`py-3 rounded-control flex-row items-center justify-center ${
                         isRequested
-                          ? 'bg-emerald-50 border border-emerald-300'
+                          ? 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
                           : 'bg-primary-600 active:bg-primary-700'
                       }`}
                     >
                       {isRequested ? (
                         <>
-                          <Icon name="check" size={14} color="#059669" />
-                          <Text className="text-emerald-700 font-semibold text-sm ml-2">
+                          <Icon name="check" size={14} color={colors.success} />
+                          <Text className="text-success dark:text-success-dark font-semibold text-sm ml-2">
                             Demande envoyée
                           </Text>
                         </>
                       ) : (
                         <>
-                          <Icon name="user-plus" size={14} color="#ffffff" />
+                          <Icon name="user-plus" size={14} color={colors.onAccent} />
                           <Text className="text-white font-semibold text-sm ml-2">
                             Demander à rejoindre
                           </Text>

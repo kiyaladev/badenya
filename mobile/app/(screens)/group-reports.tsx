@@ -16,17 +16,10 @@ import { getCapabilities } from '@/services/capabilities.service';
 import { useGroupStore } from '@/store/groupStore';
 import logger from '@/services/logger';
 import { getCategoryLabel } from '@/constants/labels';
+import { useThemeStore } from '@/store/themeStore';
 
 type ReportPeriod = 'all' | 'month' | 'year' | 'custom';
 type DateField = 'start' | 'end';
-
-const categoryDotClasses = [
-  'bg-blue-500',
-  'bg-emerald-500',
-  'bg-amber-500',
-  'bg-red-500',
-  'bg-violet-500',
-];
 
 const getPeriodRange = (
   period: ReportPeriod,
@@ -67,6 +60,7 @@ export default function GroupReportsScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const router = useRouter();
   const { groups, fetchGroups } = useGroupStore();
+  const colors = useThemeStore(state => state.colors);
 
   useEffect(() => {
     if (groups.length === 0) fetchGroups();
@@ -182,14 +176,14 @@ export default function GroupReportsScreen() {
 
   if (!group) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 items-center justify-center">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center">
         <Text className="text-gray-600 dark:text-gray-300">Groupe non trouvé</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <View className="px-6 py-6">
         <Text className="text-gray-600 dark:text-gray-300 mb-4">{group.name}</Text>
 
@@ -199,8 +193,10 @@ export default function GroupReportsScreen() {
             accessibilityRole="link"
             className="flex-row items-center mb-6"
           >
-            <Icon name="lightbulb-o" size={16} color="#0284c7" />
-            <Text className="text-primary-600 font-medium ml-2">Voir l'analyse IA du groupe</Text>
+            <Icon name="lightbulb-o" size={16} color={colors.accent} />
+            <Text className="text-primary-600 dark:text-primary-400 font-medium ml-2">
+              Voir l'analyse IA du groupe
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -215,15 +211,17 @@ export default function GroupReportsScreen() {
                   onPress={() => handlePeriodChange(period)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: selectedPeriod === period }}
-                  className={`mr-2 rounded-lg border px-4 py-2 ${
+                  className={`mr-2 rounded-control border px-4 py-2 ${
                     selectedPeriod === period
-                      ? 'bg-blue-500'
-                      : 'bg-white dark:bg-gray-800 border border-gray-300'
+                      ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950'
+                      : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
                   }`}
                 >
                   <Text
                     className={`text-center font-medium ${
-                      selectedPeriod === period ? 'text-white' : 'text-gray-700 dark:text-gray-200'
+                      selectedPeriod === period
+                        ? 'text-primary-700 dark:text-primary-400'
+                        : 'text-gray-700 dark:text-gray-200'
                     }`}
                   >
                     {period === 'all'
@@ -240,7 +238,7 @@ export default function GroupReportsScreen() {
           </ScrollView>
 
           {selectedPeriod === 'custom' && (
-            <View className="mt-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 p-3">
+            <View className="mt-3 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3">
               <Text className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
                 Choisissez une période précise
               </Text>
@@ -249,10 +247,10 @@ export default function GroupReportsScreen() {
                   onPress={() => setDateField('start')}
                   accessibilityRole="button"
                   accessibilityLabel={`Date de début : ${formatDate(customStartDate)}`}
-                  className="flex-1 rounded-lg border border-gray-300 px-3 py-2"
+                  className="flex-1 rounded-control border border-gray-200 dark:border-gray-700 px-3 py-2"
                 >
-                  <Text className="text-xs text-gray-500 dark:text-gray-400">Début</Text>
-                  <Text className="font-medium text-gray-800 dark:text-gray-100">
+                  <Text className="text-xs text-gray-600 dark:text-gray-400">Début</Text>
+                  <Text className="font-medium text-gray-900 dark:text-gray-100">
                     {formatDate(customStartDate)}
                   </Text>
                 </TouchableOpacity>
@@ -260,10 +258,10 @@ export default function GroupReportsScreen() {
                   onPress={() => setDateField('end')}
                   accessibilityRole="button"
                   accessibilityLabel={`Date de fin : ${formatDate(customEndDate)}`}
-                  className="flex-1 rounded-lg border border-gray-300 px-3 py-2"
+                  className="flex-1 rounded-control border border-gray-200 dark:border-gray-700 px-3 py-2"
                 >
-                  <Text className="text-xs text-gray-500 dark:text-gray-400">Fin</Text>
-                  <Text className="font-medium text-gray-800 dark:text-gray-100">
+                  <Text className="text-xs text-gray-600 dark:text-gray-400">Fin</Text>
+                  <Text className="font-medium text-gray-900 dark:text-gray-100">
                     {formatDate(customEndDate)}
                   </Text>
                 </TouchableOpacity>
@@ -285,28 +283,28 @@ export default function GroupReportsScreen() {
 
         {loading ? (
           <View className="items-center py-12">
-            <ActivityIndicator size="large" color="#3B82F6" />
+            <ActivityIndicator size="large" color={colors.accent} />
             <Text className="text-gray-600 dark:text-gray-300 mt-4">Chargement du rapport...</Text>
           </View>
         ) : summary ? (
           <>
             {/* Summary Cards */}
             <View className="mb-6">
-              <Text className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+              <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
                 Résumé
               </Text>
 
-              <View className="bg-white dark:bg-gray-800 rounded-lg p-4 mb-3 shadow-sm">
+              <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-3">
                 <View className="flex-row justify-between items-center mb-2">
                   <Text className="text-gray-600 dark:text-gray-300">Total cotisations</Text>
-                  <Text className="text-lg font-semibold text-green-600">
+                  <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
                     +{summary.totalContributions.toLocaleString()} {currency}
                   </Text>
                 </View>
 
                 <View className="flex-row justify-between items-center mb-2">
                   <Text className="text-gray-600 dark:text-gray-300">Total dépenses</Text>
-                  <Text className="text-lg font-semibold text-red-600">
+                  <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
                     -{summary.totalExpenses.toLocaleString()} {currency}
                   </Text>
                 </View>
@@ -314,25 +312,25 @@ export default function GroupReportsScreen() {
                 {summary.totalRefunds > 0 && (
                   <View className="flex-row justify-between items-center mb-2">
                     <Text className="text-gray-600 dark:text-gray-300">Remboursements</Text>
-                    <Text className="text-lg font-semibold text-blue-600">
+                    <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
                       +{summary.totalRefunds.toLocaleString()} {currency}
                     </Text>
                   </View>
                 )}
 
-                <View className="border-t border-gray-200 dark:border-gray-600 my-2" />
+                <View className="border-t border-gray-200 dark:border-gray-700 my-2" />
 
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-gray-800 dark:text-gray-100 font-semibold">Solde</Text>
+                  <Text className="text-gray-900 dark:text-gray-100 font-semibold">Solde</Text>
                   <Text
-                    className={`text-xl font-bold ${summary.netBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}
+                    className={`text-xl font-semibold tabular-nums ${summary.netBalance >= 0 ? 'text-gray-900 dark:text-gray-100' : 'text-danger dark:text-danger-dark'}`}
                   >
                     {summary.netBalance >= 0 ? '+' : ''}
                     {summary.netBalance.toLocaleString()} {currency}
                   </Text>
                 </View>
 
-                <Text className="text-gray-500 dark:text-gray-400 text-sm mt-2">
+                <Text className="text-gray-600 dark:text-gray-400 text-sm mt-2 tabular-nums">
                   {summary.transactionCount} transactions
                 </Text>
               </View>
@@ -341,24 +339,21 @@ export default function GroupReportsScreen() {
             {/* Category Breakdown */}
             {summary.expensesByCategory.length > 0 && (
               <View className="mb-6">
-                <Text className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+                <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
                   Dépenses par catégorie
                 </Text>
-                <View className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
-                  {summary.expensesByCategory.slice(0, 5).map((cat, index) => (
+                <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4">
+                  {summary.expensesByCategory.slice(0, 5).map(cat => (
                     <View
                       key={getCategoryLabel(cat.category)}
                       className="flex-row justify-between items-center mb-3"
                     >
                       <View className="flex-row items-center flex-1">
-                        <View
-                          className={`mr-2 h-3 w-3 rounded-full ${categoryDotClasses[index % categoryDotClasses.length]}`}
-                        />
                         <Text className="text-gray-700 dark:text-gray-200 flex-1">
                           {getCategoryLabel(cat.category)}
                         </Text>
                       </View>
-                      <Text className="text-gray-900 dark:text-gray-50 font-medium">
+                      <Text className="text-gray-900 dark:text-gray-50 font-medium tabular-nums">
                         {cat.amount.toLocaleString()} {currency}
                       </Text>
                     </View>
@@ -370,24 +365,26 @@ export default function GroupReportsScreen() {
             {/* Top Contributors */}
             {summary.contributionsByMember.length > 0 && (
               <View className="mb-6">
-                <Text className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+                <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
                   Meilleurs cotisants
                 </Text>
-                <View className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
+                <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4">
                   {summary.contributionsByMember.slice(0, 5).map((member, index) => (
                     <View
                       key={member.userId}
                       className="flex-row justify-between items-center mb-3"
                     >
                       <View className="flex-row items-center flex-1">
-                        <View className="w-8 h-8 rounded-full bg-blue-100 items-center justify-center mr-3">
-                          <Text className="text-blue-600 text-sm font-bold">{index + 1}</Text>
+                        <View className="w-6 mr-3">
+                          <Text className="text-gray-600 dark:text-gray-400 text-sm font-semibold tabular-nums">
+                            {index + 1}
+                          </Text>
                         </View>
                         <Text className="text-gray-700 dark:text-gray-200 flex-1">
                           {member.userName}
                         </Text>
                       </View>
-                      <Text className="text-gray-900 dark:text-gray-50 font-medium">
+                      <Text className="text-gray-900 dark:text-gray-50 font-medium tabular-nums">
                         {member.amount.toLocaleString()} {currency}
                       </Text>
                     </View>
@@ -398,7 +395,7 @@ export default function GroupReportsScreen() {
 
             {/* Download Actions */}
             <View className="mb-6">
-              <Text className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+              <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
                 Télécharger et partager
               </Text>
 

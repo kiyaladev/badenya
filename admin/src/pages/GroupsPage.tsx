@@ -1,7 +1,9 @@
-import { LoadingState } from '../components/Feedback';
 import { ErrorMessage } from '../components/Feedback';
 import Pagination from '../components/Pagination';
 import { groupTypeLabels } from '../utils/labels';
+import { formatAmount, ui } from '../utils/ui';
+import StatusText from '../components/StatusText';
+import { SearchIcon } from '../components/Icons';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import adminService, { type Group } from '../services/adminService';
@@ -59,7 +61,9 @@ export default function GroupsPage() {
   return (
     <AdminLayout subtitle="Gestion des groupes">
         {/* Filters */}
-        <div className="mb-6 flex flex-col md:flex-row gap-4">
+        <div className="mb-4 flex flex-col gap-3 md:flex-row">
+          <div className="relative flex-1 md:max-w-md">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
           <input
             type="text"
             placeholder="Rechercher par nom..."
@@ -68,15 +72,16 @@ export default function GroupsPage() {
             onChange={(e) => {
               setSearchQuery(e.target.value);
             }}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={`${ui.field} pl-9`}
           />
+          </div>
           <select
             aria-label="Type de groupe"
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value);
             }}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={`${ui.field} md:w-56`}
           >
             <option value="">Tous les types</option>
             {Object.entries(groupTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -85,70 +90,62 @@ export default function GroupsPage() {
 
         {error && <ErrorMessage message={error} />}
 
-        {/* Groups Grid */}
-        {loading ? (
-          <LoadingState />
-        ) : groups.length === 0 ? (
-          <div className="bg-white rounded-lg shadow p-8 text-center">
-            <p className="text-gray-600">Aucun groupe trouvé</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {groups.map((group) => (
-              <div key={group._id} className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-1">{group.name}</h3>
-                    <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                      {getGroupTypeLabel(group.type)}
-                    </span>
-                  </div>
-                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                    group.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {group.isActive ? 'Actif' : 'Archivé'}
-                  </span>
-                </div>
-
-                <div className="space-y-2 mb-4">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Solde:</span>
-                    <span className="font-medium text-gray-900">
-                      {group.balance.toLocaleString()} {group.currency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Membres:</span>
-                    <span className="font-medium text-gray-900">{group.members?.length || 0}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600">Créé le:</span>
-                    <span className="font-medium text-gray-900">
-                      {new Date(group.createdAt).toLocaleDateString('fr-FR')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => navigate(`/groups/${group._id}`)}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
-                  >
-                    Détails
-                  </button>
-                  {group.isActive && (
-                    <button
-                      onClick={() => requestArchive(group._id)}
-                      className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition"
-                    >
-                      Archiver
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {/* Groups Table */}
+        <div tabIndex={0} role="region" aria-label="Tableau des groupes" aria-busy={loading} className={ui.tableWrap}>
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={ui.th}>Groupe</th>
+                {!typeFilter && <th className={ui.th}>Type</th>}
+                <th className={ui.th}>Statut</th>
+                <th className={`${ui.th} text-right`}>Membres</th>
+                <th className={`${ui.th} text-right`}>Solde</th>
+                <th className={ui.th}>Créé le</th>
+                <th className={ui.th}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {loading ? (
+                Array.from({ length: 5 }, (_, row) => (
+                  <tr key={row} aria-hidden="true">
+                    {Array.from({ length: typeFilter ? 6 : 7 }, (_, cell) => (
+                      <td key={cell} className={ui.td}><div className="h-3.5 w-full max-w-28 animate-pulse rounded bg-canvas" /></td>
+                    ))}
+                  </tr>
+                ))
+              ) : groups.length === 0 ? (
+                <tr>
+                  <td colSpan={typeFilter ? 6 : 7} className="px-4 py-10 text-center text-sm text-ink-muted">Aucun groupe trouvé</td>
+                </tr>
+              ) : (
+                groups.map((group) => (
+                  <tr key={group._id} className="hover:bg-canvas">
+                    <td className={`${ui.td} font-medium`}>{group.name}</td>
+                    {!typeFilter && <td className={`${ui.td} whitespace-nowrap text-ink-muted`}>{getGroupTypeLabel(group.type)}</td>}
+                    <td className={`${ui.td} whitespace-nowrap`}>
+                      <StatusText tone={group.isActive ? 'success' : 'neutral'}>{group.isActive ? 'Actif' : 'Archivé'}</StatusText>
+                    </td>
+                    <td className={`${ui.td} tabular text-right`}>{group.members?.length || 0}</td>
+                    <td className={`${ui.td} tabular whitespace-nowrap text-right font-medium`}>{formatAmount(group.balance, group.currency)}</td>
+                    <td className={`${ui.td} tabular whitespace-nowrap text-ink-muted`}>{new Date(group.createdAt).toLocaleDateString('fr-FR')}</td>
+                    <td className={`${ui.td} whitespace-nowrap text-right`}>
+                      <div className="flex items-center justify-end gap-4">
+                        {group.isActive && (
+                          <button onClick={() => requestArchive(group._id)} className={ui.rowAction}>
+                            Archiver
+                          </button>
+                        )}
+                        <button onClick={() => navigate(`/groups/${group._id}`)} className={`${ui.secondaryButton} px-3 py-1.5`}>
+                          Détails
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
         <Pagination page={currentPage} limit={limit} total={totalGroups} onChange={setCurrentPage} />
 

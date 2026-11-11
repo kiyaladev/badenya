@@ -33,8 +33,8 @@ export default function TabLayout() {
     <AuthGate>
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: '#0284c7',
-          tabBarInactiveTintColor: '#9ca3af',
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.inkMuted,
           headerShown: useClientOnlyValue(false, true),
           tabBarStyle: {
             backgroundColor: colors.card,
@@ -43,11 +43,9 @@ export default function TabLayout() {
             paddingTop: 8,
             paddingBottom: Platform.OS === 'ios' ? 24 : 8,
             height: Platform.OS === 'ios' ? 88 : 64,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: -4 },
-            shadowOpacity: 0.05,
-            shadowRadius: 8,
-            elevation: 10,
+            // Charte : bordure 1 px, pas d'ombre.
+            elevation: 0,
+            shadowOpacity: 0,
           },
           tabBarLabelStyle: {
             fontSize: 11,

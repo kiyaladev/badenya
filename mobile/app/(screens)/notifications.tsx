@@ -4,9 +4,11 @@ import { useState, useEffect } from 'react';
 import { useNotificationStore } from '@/store/notificationStore';
 import NotificationItem from '@/components/NotificationItem';
 import { Icon, Loading } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 
 export default function NotificationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
+  const colors = useThemeStore(state => state.colors);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   const {
@@ -68,20 +70,22 @@ export default function NotificationsScreen() {
     filter === 'unread' ? notifications.filter(n => !n.isRead) : notifications;
 
   return (
-    <View className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <View className="flex-1 bg-gray-50 dark:bg-gray-950">
       {/* Header */}
-      <View className="bg-white dark:bg-gray-800 px-6 pt-4 pb-4 border-b border-gray-200 dark:border-gray-600">
+      <View className="bg-white dark:bg-gray-800 px-6 pt-4 pb-4 border-b border-gray-200 dark:border-gray-700">
         <View className="flex-row justify-between items-center mb-3">
           <View>
             {unreadCount > 0 && (
-              <Text className="text-gray-600 dark:text-gray-300 text-sm">
+              <Text className="text-gray-600 dark:text-gray-300 text-sm tabular-nums">
                 {unreadCount} non lue{unreadCount > 1 ? 's' : ''}
               </Text>
             )}
           </View>
           {unreadCount > 0 && (
             <TouchableOpacity onPress={handleMarkAllAsRead}>
-              <Text className="text-primary-600 text-sm font-medium">Tout marquer lu</Text>
+              <Text className="text-primary-600 dark:text-primary-400 text-sm font-medium">
+                Tout marquer lu
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -91,12 +95,14 @@ export default function NotificationsScreen() {
           <TouchableOpacity
             onPress={() => setFilter('all')}
             className={`flex-1 py-2 border-b-2 ${
-              filter === 'all' ? 'border-primary-600' : 'border-transparent'
+              filter === 'all' ? 'border-primary-600 dark:border-primary-400' : 'border-transparent'
             }`}
           >
             <Text
               className={`text-center font-medium ${
-                filter === 'all' ? 'text-primary-600' : 'text-gray-500 dark:text-gray-400'
+                filter === 'all'
+                  ? 'text-primary-600 dark:text-primary-400'
+                  : 'text-gray-500 dark:text-gray-400'
               }`}
             >
               Toutes
@@ -105,12 +111,16 @@ export default function NotificationsScreen() {
           <TouchableOpacity
             onPress={() => setFilter('unread')}
             className={`flex-1 py-2 border-b-2 ${
-              filter === 'unread' ? 'border-primary-600' : 'border-transparent'
+              filter === 'unread'
+                ? 'border-primary-600 dark:border-primary-400'
+                : 'border-transparent'
             }`}
           >
             <Text
               className={`text-center font-medium ${
-                filter === 'unread' ? 'text-primary-600' : 'text-gray-500 dark:text-gray-400'
+                filter === 'unread'
+                  ? 'text-primary-600 dark:text-primary-400'
+                  : 'text-gray-500 dark:text-gray-400'
               }`}
             >
               Non lues {unreadCount > 0 && `(${unreadCount})`}
@@ -137,9 +147,9 @@ export default function NotificationsScreen() {
         ) : (
           /* Empty State */
           <View className="px-6 mt-12">
-            <View className="bg-white dark:bg-gray-800 rounded-xl p-8 items-center">
-              <Icon name="bell" size={48} color="#0284c7" />
-              <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-2">
+            <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
+              <Icon name="bell" size={40} color={colors.inkMuted} />
+              <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
                 {filter === 'unread' ? 'Aucune notification non lue' : 'Aucune notification'}
               </Text>
               <Text className="text-gray-600 dark:text-gray-300 text-sm text-center">

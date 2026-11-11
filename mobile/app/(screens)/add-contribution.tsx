@@ -15,6 +15,8 @@ import {
 } from '@/services/upload.service';
 import logger from '@/services/logger';
 import { PAYMENT_METHOD_LABELS, MOBILE_MONEY_OPERATOR_LABELS } from '@/constants/labels';
+import { OperatorColors } from '@/constants/Theme';
+import { useThemeStore } from '@/store/themeStore';
 
 // Backend enum has no 'other' value: "Autre" is stored as 'bank_transfer'.
 type PaymentMethodType = 'cash' | 'mobile_money' | 'bank_transfer';
@@ -25,6 +27,7 @@ export default function AddContributionScreen() {
   const { createTransaction, isLoading: isSubmitting } = useTransactionStore();
   const { groups, fetchGroups, isLoading: isGroupsLoading } = useGroupStore();
 
+  const colors = useThemeStore(state => state.colors);
   const draftIdentity = useRef({ signature: '', key: '' });
   const [selectedGroupId, setSelectedGroupId] = useState<string>(routeGroupId || '');
   const [isUploading, setIsUploading] = useState(false);
@@ -62,42 +65,10 @@ export default function AddContributionScreen() {
     }
   }, [routeGroupId, groups]);
 
+  // Pastilles de marque des opérateurs (exception admise par la charte) ; la sélection est en accent.
   const mobileMoneyProviders: Array<{
     id: 'wave' | 'orange_money' | 'mtn_momo' | 'moov_money';
-    activeBorder: string;
-    activeBg: string;
-    activeText: string;
-    dotColor: string;
-  }> = [
-    {
-      id: 'wave',
-      activeBorder: 'border-sky-500',
-      activeBg: 'bg-sky-50',
-      activeText: 'text-sky-700',
-      dotColor: 'bg-sky-500',
-    },
-    {
-      id: 'orange_money',
-      activeBorder: 'border-orange-500',
-      activeBg: 'bg-orange-50',
-      activeText: 'text-orange-700',
-      dotColor: 'bg-orange-500',
-    },
-    {
-      id: 'mtn_momo',
-      activeBorder: 'border-amber-500',
-      activeBg: 'bg-amber-50',
-      activeText: 'text-amber-700',
-      dotColor: 'bg-amber-500',
-    },
-    {
-      id: 'moov_money',
-      activeBorder: 'border-emerald-500',
-      activeBg: 'bg-emerald-50',
-      activeText: 'text-emerald-700',
-      dotColor: 'bg-emerald-500',
-    },
-  ];
+  }> = [{ id: 'wave' }, { id: 'orange_money' }, { id: 'mtn_momo' }, { id: 'moov_money' }];
 
   const paymentMethods: Array<{ value: PaymentMethodType; label: string; icon: IconName }> = [
     { value: 'mobile_money', label: PAYMENT_METHOD_LABELS.mobile_money, icon: 'mobile' },
@@ -265,7 +236,7 @@ export default function AddContributionScreen() {
 
   if (groups.length === 0) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 p-6 justify-center">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950 p-6 justify-center">
         <EmptyState
           icon="users"
           title="Aucun groupe disponible"
@@ -280,7 +251,7 @@ export default function AddContributionScreen() {
   const isLoading = isSubmitting || isUploading;
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <View className="px-6 py-6">
         {/* Group Selector */}
         <View className="mb-5">
@@ -288,16 +259,16 @@ export default function AddContributionScreen() {
             Groupe destinataire *
           </Text>
           {(routeGroupId || groups.length === 1) && selectedGroup ? (
-            <View className="bg-primary-50 dark:bg-gray-800 border border-primary-200 rounded-xl p-4 flex-row items-center justify-between">
+            <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 flex-row items-center justify-between">
               <View className="flex-row items-center flex-1">
-                <View className="w-10 h-10 rounded-full bg-primary-600 items-center justify-center mr-3">
-                  <Icon name="users" size={18} color="#ffffff" />
+                <View className="w-6 items-center mr-3">
+                  <Icon name="users" size={18} color={colors.inkMuted} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-gray-900 dark:text-gray-50 font-semibold text-base">
                     {selectedGroup.name}
                   </Text>
-                  <Text className="text-gray-600 dark:text-gray-300 text-xs">
+                  <Text className="text-gray-600 dark:text-gray-300 text-xs tabular-nums">
                     Cotisation : {selectedGroup.contributionAmount.toLocaleString()}{' '}
                     {selectedGroup.currency}
                   </Text>
@@ -305,7 +276,7 @@ export default function AddContributionScreen() {
               </View>
             </View>
           ) : (
-            <View className="bg-white dark:bg-gray-800 rounded-xl border border-gray-300 overflow-hidden">
+            <View className="bg-white dark:bg-gray-800 rounded-control border border-gray-200 dark:border-gray-700 overflow-hidden">
               {groups.map((group, index) => {
                 const isSelected = group._id === selectedGroupId;
                 return (
@@ -323,26 +294,26 @@ export default function AddContributionScreen() {
                     }}
                     className={`flex-row items-center justify-between p-3.5 ${
                       index !== groups.length - 1
-                        ? 'border-b border-gray-200 dark:border-gray-600'
+                        ? 'border-b border-gray-200 dark:border-gray-700'
                         : ''
-                    } ${isSelected ? 'bg-primary-50/60' : ''}`}
+                    } ${isSelected ? 'bg-primary-50 dark:bg-primary-950' : ''}`}
                   >
                     <View className="flex-row items-center flex-1 mr-3">
-                      <View
-                        className={`w-9 h-9 rounded-full items-center justify-center mr-3 ${
-                          isSelected ? 'bg-primary-600' : 'bg-gray-100 dark:bg-gray-700'
-                        }`}
-                      >
-                        <Icon name="users" size={16} color={isSelected ? '#ffffff' : '#4b5563'} />
+                      <View className="w-6 items-center mr-3">
+                        <Icon
+                          name="users"
+                          size={16}
+                          color={isSelected ? colors.accent : colors.inkMuted}
+                        />
                       </View>
                       <View className="flex-1">
                         <Text
-                          className={`font-medium ${isSelected ? 'text-primary-700 font-semibold' : 'text-gray-800 dark:text-gray-100'}`}
+                          className={`font-medium ${isSelected ? 'text-primary-700 dark:text-primary-400 font-semibold' : 'text-gray-900 dark:text-gray-100'}`}
                           numberOfLines={1}
                         >
                           {group.name}
                         </Text>
-                        <Text className="text-gray-500 dark:text-gray-400 text-xs">
+                        <Text className="text-gray-500 dark:text-gray-400 text-xs tabular-nums">
                           {group.contributionAmount.toLocaleString()} {group.currency} •{' '}
                           {group.members.length} membres
                         </Text>
@@ -350,11 +321,13 @@ export default function AddContributionScreen() {
                     </View>
                     <View
                       className={`w-5 h-5 rounded-full border-2 items-center justify-center ${
-                        isSelected ? 'border-primary-600 bg-primary-600' : 'border-gray-300'
+                        isSelected
+                          ? 'border-primary-600 dark:border-primary-400'
+                          : 'border-gray-300 dark:border-gray-600'
                       }`}
                     >
                       {isSelected && (
-                        <View className="w-2 h-2 rounded-full bg-white dark:bg-gray-800" />
+                        <View className="w-2.5 h-2.5 rounded-full bg-primary-600 dark:bg-primary-400" />
                       )}
                     </View>
                   </TouchableOpacity>
@@ -362,7 +335,9 @@ export default function AddContributionScreen() {
               })}
             </View>
           )}
-          {errors.group ? <Text className="text-red-500 text-xs mt-1">{errors.group}</Text> : null}
+          {errors.group ? (
+            <Text className="text-danger dark:text-danger-dark text-xs mt-1">{errors.group}</Text>
+          ) : null}
         </View>
 
         {/* Amount */}
@@ -383,13 +358,13 @@ export default function AddContributionScreen() {
           <Text className="text-gray-700 dark:text-gray-200 text-sm font-medium mb-3">
             Mode de paiement *
           </Text>
-          <View className="bg-white dark:bg-gray-800 rounded-lg overflow-hidden border border-gray-300">
+          <View className="bg-white dark:bg-gray-800 rounded-control overflow-hidden border border-gray-200 dark:border-gray-700">
             {paymentMethods.map((method, index) => (
               <TouchableOpacity
                 key={method.value}
                 className={`flex-row items-center justify-between p-4 ${
                   index !== paymentMethods.length - 1
-                    ? 'border-b border-gray-200 dark:border-gray-600'
+                    ? 'border-b border-gray-200 dark:border-gray-700'
                     : ''
                 }`}
                 onPress={() =>
@@ -398,19 +373,25 @@ export default function AddContributionScreen() {
               >
                 <View className="flex-row items-center">
                   <View className="w-8 mr-3 items-center">
-                    <Icon name={method.icon} size={20} color="#0284c7" />
+                    <Icon
+                      name={method.icon}
+                      size={20}
+                      color={
+                        formData.paymentMethod === method.value ? colors.accent : colors.inkMuted
+                      }
+                    />
                   </View>
-                  <Text className="text-gray-800 dark:text-gray-100">{method.label}</Text>
+                  <Text className="text-gray-900 dark:text-gray-100">{method.label}</Text>
                 </View>
                 <View
                   className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
                     formData.paymentMethod === method.value
-                      ? 'border-primary-600'
-                      : 'border-gray-300'
+                      ? 'border-primary-600 dark:border-primary-400'
+                      : 'border-gray-300 dark:border-gray-600'
                   }`}
                 >
                   {formData.paymentMethod === method.value && (
-                    <View className="w-3 h-3 rounded-full bg-primary-600" />
+                    <View className="w-3 h-3 rounded-full bg-primary-600 dark:bg-primary-400" />
                   )}
                 </View>
               </TouchableOpacity>
@@ -420,8 +401,8 @@ export default function AddContributionScreen() {
 
         {/* Mobile Money Provider & Reference */}
         {formData.paymentMethod === 'mobile_money' && (
-          <View className="mb-6 bg-white dark:bg-gray-800 p-4 rounded-xl border border-primary-200 shadow-sm">
-            <Text className="text-gray-800 dark:text-gray-100 text-sm font-semibold mb-3">
+          <View className="mb-6 bg-white dark:bg-gray-800 p-4 rounded-control border border-gray-200 dark:border-gray-700">
+            <Text className="text-gray-900 dark:text-gray-100 text-sm font-semibold mb-3">
               Opérateur Mobile Money *
             </Text>
             <View className="flex-row flex-wrap gap-2 mb-4">
@@ -431,18 +412,21 @@ export default function AddContributionScreen() {
                   <TouchableOpacity
                     key={provider.id}
                     onPress={() => setFormData({ ...formData, mobileProvider: provider.id })}
-                    className={`flex-1 min-w-[45%] py-3 px-3 rounded-lg border flex-row items-center justify-center ${
+                    className={`flex-1 min-w-[45%] py-3 px-3 rounded-control border flex-row items-center justify-center ${
                       isSelected
-                        ? `${provider.activeBg} ${provider.activeBorder}`
-                        : 'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-600'
+                        ? 'bg-primary-50 border-primary-600 dark:bg-primary-950 dark:border-primary-400'
+                        : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
                     }`}
                   >
-                    <View className={`w-3 h-3 rounded-full mr-2 ${provider.dotColor}`} />
+                    <View
+                      className="w-2.5 h-2.5 rounded-full mr-2"
+                      style={{ backgroundColor: OperatorColors[provider.id] }}
+                    />
                     <Text
-                      className={`text-xs text-center ${
+                      className={`text-sm text-center ${
                         isSelected
-                          ? `${provider.activeText} font-bold`
-                          : 'text-gray-700 dark:text-gray-200 font-medium'
+                          ? 'text-primary-700 dark:text-primary-400 font-semibold'
+                          : 'text-gray-900 dark:text-gray-100 font-medium'
                       }`}
                     >
                       {MOBILE_MONEY_OPERATOR_LABELS[provider.id]}
@@ -466,8 +450,14 @@ export default function AddContributionScreen() {
           className="flex-row items-center mb-4"
           onPress={() => setShowDetails(value => !value)}
         >
-          <Icon name={showDetails ? 'chevron-down' : 'chevron-right'} size={12} color="#0284c7" />
-          <Text className="text-primary-600 font-medium ml-2">Plus de détails</Text>
+          <Icon
+            name={showDetails ? 'chevron-down' : 'chevron-right'}
+            size={12}
+            color={colors.accent}
+          />
+          <Text className="text-primary-600 dark:text-primary-400 font-medium ml-2">
+            Plus de détails
+          </Text>
         </TouchableOpacity>
         {showDetails && (
           <>
@@ -494,8 +484,10 @@ export default function AddContributionScreen() {
                   disabled={isLoading}
                 >
                   <View className="flex-row items-center">
-                    <Icon name="paperclip" size={16} color="#0284c7" />
-                    <Text className="text-primary-600 font-medium ml-2">Ajouter</Text>
+                    <Icon name="paperclip" size={16} color={colors.accent} />
+                    <Text className="text-primary-600 dark:text-primary-400 font-medium ml-2">
+                      Ajouter
+                    </Text>
                   </View>
                 </TouchableOpacity>
               </View>
@@ -505,7 +497,7 @@ export default function AddContributionScreen() {
                   {attachments.map((attachment, index) => (
                     <View
                       key={index}
-                      className="bg-white dark:bg-gray-800 rounded-lg p-3 flex-row items-center border border-gray-200 dark:border-gray-600"
+                      className="bg-white dark:bg-gray-800 rounded-control p-3 flex-row items-center border border-gray-200 dark:border-gray-700"
                     >
                       <Image
                         source={{ uri: attachment.uri }}
@@ -520,7 +512,7 @@ export default function AddContributionScreen() {
                           {attachment.name}
                         </Text>
                         {attachment.size && (
-                          <Text className="text-gray-600 dark:text-gray-300 text-xs">
+                          <Text className="text-gray-600 dark:text-gray-300 text-xs tabular-nums">
                             {(attachment.size / 1024 / 1024).toFixed(2)} MB
                           </Text>
                         )}
@@ -530,7 +522,7 @@ export default function AddContributionScreen() {
                         className="p-2"
                         disabled={isLoading}
                       >
-                        <Icon name="times" size={18} color="#dc2626" />
+                        <Icon name="times" size={18} color={colors.inkMuted} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -538,7 +530,7 @@ export default function AddContributionScreen() {
               )}
 
               {attachments.length === 0 && (
-                <View className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-dashed border-gray-300">
+                <View className="bg-gray-50 dark:bg-gray-950 rounded-control p-4 border border-dashed border-gray-300 dark:border-gray-700">
                   <Text className="text-gray-600 dark:text-gray-300 text-center text-sm">
                     Ajoutez des photos de reçus ou justificatifs (optionnel)
                   </Text>

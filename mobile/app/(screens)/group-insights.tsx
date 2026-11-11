@@ -11,14 +11,14 @@ export default function Analyses() {
 
   if (available === null) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950">
         <Text className="p-4 text-gray-700 dark:text-gray-200">Vérification du service…</Text>
       </View>
     );
   }
   if (!available) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950">
         <Text className="text-gray-700 dark:text-gray-200 p-4">
           Les analyses sont indisponibles pour le moment. Les rapports financiers restent
           accessibles dans le groupe.

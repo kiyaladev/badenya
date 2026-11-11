@@ -13,10 +13,12 @@ import {
   ImageInfo,
 } from '@/services/upload.service';
 import logger from '@/services/logger';
+import { useThemeStore } from '@/store/themeStore';
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const { user, updateProfile } = useAuthStore();
+  const colors = useThemeStore(state => state.colors);
 
   const [formData, setFormData] = useState({
     fullName: user?.fullName || '',
@@ -128,11 +130,11 @@ export default function EditProfileScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <View className="px-6 py-6">
         {/* Header */}
         <View className="mb-6">
-          <Text className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">
+          <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
             Modifier le profil
           </Text>
           <Text className="text-gray-600 dark:text-gray-300">
@@ -155,14 +157,16 @@ export default function EditProfileScreen() {
               resizeMode="cover"
             />
           ) : (
-            <View className="w-24 h-24 bg-primary-100 rounded-full items-center justify-center mb-3">
-              <Text className="text-4xl font-bold text-primary-600">
+            <View className="w-24 h-24 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full items-center justify-center mb-3">
+              <Text className="text-4xl font-semibold text-gray-600 dark:text-gray-300">
                 {formData.fullName[0]?.toUpperCase() || 'U'}
               </Text>
             </View>
           )}
           <TouchableOpacity onPress={handleChooseAvatar}>
-            <Text className="text-primary-600 font-medium">Changer la photo de profil</Text>
+            <Text className="text-primary-600 dark:text-primary-400 font-medium py-2">
+              Changer la photo de profil
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -211,10 +215,10 @@ export default function EditProfileScreen() {
         </View>
 
         {/* Additional Info */}
-        <View className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg">
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded-control">
           <View className="flex-row">
-            <Icon name="info-circle" size={14} color="#1e40af" />
-            <Text className="text-blue-800 text-sm ml-2 flex-1">
+            <Icon name="info-circle" size={14} color={colors.inkMuted} />
+            <Text className="text-gray-600 dark:text-gray-300 text-sm ml-2 flex-1">
               <Text className="font-semibold">Note:</Text> Certaines informations comme votre email
               peuvent nécessiter une vérification avant d'être modifiées.
             </Text>

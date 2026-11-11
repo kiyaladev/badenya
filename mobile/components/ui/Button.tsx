@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import Icon, { IconName } from './Icon';
+import { useThemeStore } from '@/store/themeStore';
 
 interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   title?: string;
@@ -35,6 +36,7 @@ export default function Button({
   className,
   ...props
 }: ButtonProps) {
+  const colors = useThemeStore(state => state.colors);
   const getVariantStyles = (): string => {
     if (disabled || loading) {
       return 'bg-gray-200 dark:bg-gray-600';
@@ -43,14 +45,15 @@ export default function Button({
     switch (variant) {
       case 'primary':
         return 'bg-primary-600 active:bg-primary-700';
+      // Charte : un seul bouton plein (accent) par zone ; le secondaire est bordé et neutre.
       case 'secondary':
-        return 'bg-secondary-600 active:bg-secondary-700';
       case 'outline':
-        return 'bg-transparent border-2 border-primary-600 active:bg-primary-50';
+        return 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 active:bg-gray-50 dark:active:bg-gray-700';
       case 'ghost':
-        return 'bg-transparent active:bg-gray-100';
+        return 'bg-transparent active:bg-gray-100 dark:active:bg-gray-700';
+      // Le rouge plein est réservé à la confirmation destructive.
       case 'danger':
-        return 'bg-red-500 active:bg-red-600';
+        return 'bg-danger active:opacity-90';
       default:
         return 'bg-primary-600 active:bg-primary-700';
     }
@@ -70,24 +73,29 @@ export default function Button({
   };
 
   const getTextColor = (): string => {
-    if (disabled || loading) return '#9ca3af';
+    if (disabled || loading) return colors.inkSubtle;
     switch (variant) {
+      case 'secondary':
       case 'outline':
-        return '#0284c7';
+        return colors.ink;
       case 'ghost':
-        return '#0284c7';
+        return colors.accent;
       default:
-        return '#ffffff';
+        return colors.onAccent;
     }
   };
 
   const getTextStyles = (): string => {
     const baseStyles = 'font-semibold text-center';
     const colorStyles =
-      variant === 'outline' || variant === 'ghost' ? 'text-primary-600' : 'text-white';
+      variant === 'outline' || variant === 'secondary'
+        ? 'text-gray-900 dark:text-gray-100'
+        : variant === 'ghost'
+          ? 'text-primary-600 dark:text-primary-400'
+          : 'text-white';
 
     if (disabled || loading) {
-      return `${baseStyles} text-gray-400`;
+      return `${baseStyles} text-gray-500 dark:text-gray-400`;
     }
 
     const sizeStyles = size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-base' : 'text-base';
@@ -102,13 +110,6 @@ export default function Button({
   const extraClassName = className ?? '';
   const textColor = getTextColor();
   const iconSpacingStyle = { marginHorizontal: 6 };
-  const buttonShadowStyle = {
-    shadowColor: variant !== 'ghost' && variant !== 'outline' && !disabled ? '#000' : 'transparent',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: variant !== 'ghost' && variant !== 'outline' && !disabled ? 2 : 0,
-  };
 
   const renderIcon = () => {
     if (loading) return null;
@@ -130,8 +131,8 @@ export default function Button({
   return (
     <TouchableOpacity
       disabled={disabled || loading}
-      className={`rounded-xl flex-row items-center justify-center ${getVariantStyles()} ${getSizeStyles()} ${widthStyle} ${extraClassName}`}
-      style={[buttonShadowStyle, style]}
+      className={`rounded-control flex-row items-center justify-center ${getVariantStyles()} ${getSizeStyles()} ${widthStyle} ${extraClassName}`}
+      style={style}
       activeOpacity={0.8}
       accessibilityRole="button"
       {...props}
@@ -139,7 +140,7 @@ export default function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' || variant === 'ghost' ? '#0284c7' : '#fff'}
+          color={variant === 'primary' || variant === 'danger' ? colors.onAccent : colors.accent}
         />
       ) : (
         <>

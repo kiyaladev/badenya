@@ -4,7 +4,6 @@ import { View, Text, ScrollView, TouchableOpacity, Switch, Linking } from 'react
 import { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store/authStore';
 import { useGroupStore } from '@/store/groupStore';
@@ -27,8 +26,6 @@ const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
 interface MenuItemProps {
   icon: IconName;
-  iconColor: string;
-  iconBg: string;
   label: string;
   subtitle?: string;
   value?: string;
@@ -41,8 +38,6 @@ interface MenuItemProps {
 
 function MenuItem({
   icon,
-  iconColor,
-  iconBg,
   label,
   subtitle,
   value,
@@ -52,17 +47,16 @@ function MenuItem({
   danger,
   testID,
 }: MenuItemProps) {
+  const colors = useThemeStore(state => state.colors);
+  // Charte : icône seule en ink-muted, sans tuile colorée.
   const content = (
     <>
-      <View
-        className="w-9 h-9 rounded-[10px] items-center justify-center mr-3.5"
-        style={{ backgroundColor: iconBg }}
-      >
-        <Icon name={icon} size={16} color={iconColor} />
+      <View className="w-6 items-center mr-3">
+        <Icon name={icon} size={16} color={colors.inkMuted} />
       </View>
       <View className="flex-1 pr-2">
         <Text
-          className={`text-[15px] ${danger ? 'text-red-500 font-medium' : 'text-gray-900 dark:text-gray-50 font-normal'}`}
+          className={`text-[15px] ${danger ? 'text-gray-600 dark:text-gray-300 font-medium' : 'text-gray-900 dark:text-gray-50 font-normal'}`}
         >
           {label}
         </Text>
@@ -72,13 +66,17 @@ function MenuItem({
       </View>
       {rightElement || (
         <>
-          {value && <Text className="text-sm text-gray-500 dark:text-gray-300 mr-2">{value}</Text>}
-          {onPress && <Icon name="chevron-right" size={12} color="#d1d5db" />}
+          {value && (
+            <Text className="text-sm text-gray-500 dark:text-gray-300 mr-2 tabular-nums">
+              {value}
+            </Text>
+          )}
+          {onPress && <Icon name="chevron-right" size={12} color={colors.inkSubtle} />}
         </>
       )}
     </>
   );
-  const rowClass = `flex-row items-center py-3.5 px-4 border-gray-100 dark:border-gray-700 ${isLast ? 'border-b-0' : 'border-b'}`;
+  const rowClass = `flex-row items-center min-h-[52px] py-3 px-4 border-gray-200 dark:border-gray-700 ${isLast ? 'border-b-0' : 'border-b'}`;
 
   if (!onPress) {
     return (
@@ -96,17 +94,17 @@ function MenuItem({
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <Text className="text-gray-500 dark:text-gray-400 text-xs font-semibold uppercase mb-2 mt-6 px-1">
+    <Text className="text-gray-600 dark:text-gray-400 text-xs font-medium mb-2 mt-6 px-1">
       {children}
     </Text>
   );
 }
 
-const switchTrack = { false: '#d1d5db', true: '#10b981' };
-
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useThemeStore(state => state.colors);
+  const switchTrack = { false: colors.border, true: colors.accent };
 
   const { user, logout, updateProfile } = useAuthStore();
   const { groups, fetchGroups } = useGroupStore();
@@ -314,50 +312,46 @@ export default function ProfileScreen() {
   }, []);
 
   const fullName = user?.fullName || 'Utilisateur';
-  // LinearGradient is not className-aware: layout stays inline with the safe-area inset.
-  const gradientStyle = {
+  // En-tête sobre (plus de dégradé) : seul le retrait du haut dépend de la zone sûre.
+  const headerStyle = {
     paddingTop: insets.top + 24,
-    paddingBottom: 80,
+    paddingBottom: 24,
     alignItems: 'center' as const,
   };
 
   return (
-    <ScrollView
-      className="flex-1 bg-slate-50 dark:bg-gray-800"
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header with Gradient */}
-      <LinearGradient
-        colors={['#0284c7', '#0369a1']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={gradientStyle}
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950" showsVerticalScrollIndicator={false}>
+      {/* Header */}
+      <View
+        style={headerStyle}
+        className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700"
       >
-        <Avatar
-          name={fullName}
-          imageUrl={user?.avatar?.url}
-          size="xl"
-          backgroundColor="rgba(255,255,255,0.25)"
-        />
-        <Text className="text-white text-[22px] font-bold mt-4">{fullName}</Text>
-        <Text className="text-white/85 text-sm mt-1">{user?.email || 'utilisateur@email.com'}</Text>
+        <Avatar name={fullName} imageUrl={user?.avatar?.url} size="xl" />
+        <Text className="text-gray-900 dark:text-gray-50 text-xl font-semibold mt-4">
+          {fullName}
+        </Text>
+        <Text className="text-gray-600 dark:text-gray-300 text-sm mt-1">
+          {user?.email || 'utilisateur@email.com'}
+        </Text>
         <TouchableOpacity
-          className="mt-4 px-5 py-2.5 rounded-full bg-white/20 border border-white/30"
+          className="mt-4 px-5 py-2.5 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 active:bg-gray-50"
           onPress={() => router.push('/(screens)/edit-profile')}
           activeOpacity={0.8}
         >
-          <Text className="text-white text-[13px] font-semibold">Modifier le profil</Text>
+          <Text className="text-gray-900 dark:text-gray-100 text-sm font-semibold">
+            Modifier le profil
+          </Text>
         </TouchableOpacity>
-      </LinearGradient>
+      </View>
 
       {/* Profile Stats */}
-      <View className="mx-5 -mt-[50px]">
-        <Card shadow="lg" padding="lg">
+      <View className="mx-5 mt-5">
+        <Card padding="md">
           <View className="flex-row justify-around">
             <StatItem label="Groupes" value={totalGroups} />
-            <View className="w-px bg-gray-100 dark:bg-gray-800" />
+            <View className="w-px bg-gray-200 dark:bg-gray-700" />
             <StatItem label="Cotisations" value={totalContributions} />
-            <View className="w-px bg-gray-100 dark:bg-gray-800" />
+            <View className="w-px bg-gray-200 dark:bg-gray-700" />
             <StatItem label="Votes" value={totalVotes} />
           </View>
         </Card>
@@ -365,11 +359,9 @@ export default function ProfileScreen() {
 
       <View className="px-5 pb-4">
         <SectionTitle>Compte</SectionTitle>
-        <Card padding="none" shadow="sm">
+        <Card padding="none">
           <MenuItem
             icon="lock"
-            iconColor="#6b7280"
-            iconBg="#f3f4f6"
             label="Changer le mot de passe"
             onPress={() => router.push('/(screens)/change-password')}
             isLast
@@ -377,11 +369,9 @@ export default function ProfileScreen() {
         </Card>
 
         <SectionTitle>Préférences</SectionTitle>
-        <Card padding="none" shadow="sm">
+        <Card padding="none">
           <MenuItem
             icon="bell"
-            iconColor="#0284c7"
-            iconBg="#e0f2fe"
             label="Notifications"
             subtitle={capabilities.push ? undefined : 'Indisponible pour le moment'}
             rightElement={
@@ -391,15 +381,13 @@ export default function ProfileScreen() {
                 disabled={!capabilities.push}
                 onValueChange={handlePushNotificationsToggle}
                 trackColor={switchTrack}
-                thumbColor="#ffffff"
+                thumbColor={colors.onAccent}
               />
             }
           />
           {capabilities.email && (
             <MenuItem
               icon="envelope"
-              iconColor="#10b981"
-              iconBg="#d1fae5"
               label="Notifications email"
               rightElement={
                 <Switch
@@ -407,25 +395,23 @@ export default function ProfileScreen() {
                   value={emailNotifications}
                   onValueChange={handleEmailNotificationsToggle}
                   trackColor={switchTrack}
-                  thumbColor="#ffffff"
+                  thumbColor={colors.onAccent}
                 />
               }
             />
           )}
           <MenuItem
             icon="moon-o"
-            iconColor="#6366f1"
-            iconBg="#e0e7ff"
             label="Thème"
             rightElement={
-              <View className="flex-row rounded-lg bg-gray-100 dark:bg-gray-700 p-0.5">
+              <View className="flex-row rounded-control bg-gray-100 dark:bg-gray-700 p-0.5">
                 {THEME_OPTIONS.map(option => {
                   const selected = option.mode === themeMode;
                   return (
                     <TouchableOpacity
                       key={option.mode}
                       testID={`theme-${option.mode}`}
-                      className={`px-2.5 py-1 rounded-md ${selected ? 'bg-white dark:bg-gray-900' : ''}`}
+                      className={`px-2.5 py-1 rounded-control ${selected ? 'bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-700' : ''}`}
                       onPress={() => handleThemeChange(option.mode)}
                       accessibilityState={{ selected }}
                     >
@@ -442,8 +428,6 @@ export default function ProfileScreen() {
           />
           <MenuItem
             icon="shield"
-            iconColor="#10b981"
-            iconBg="#d1fae5"
             label={biometricName}
             subtitle={
               biometricsAvailable
@@ -458,18 +442,16 @@ export default function ProfileScreen() {
                 disabled={!biometricsAvailable}
                 onValueChange={handleBiometricToggle}
                 trackColor={switchTrack}
-                thumbColor="#ffffff"
+                thumbColor={colors.onAccent}
               />
             }
           />
         </Card>
 
         <SectionTitle>À propos</SectionTitle>
-        <Card padding="none" shadow="sm">
+        <Card padding="none">
           <MenuItem
             icon="file-text-o"
-            iconColor="#6b7280"
-            iconBg="#f3f4f6"
             label="Conditions d'utilisation"
             onPress={() =>
               openExternalPage(
@@ -480,8 +462,6 @@ export default function ProfileScreen() {
           />
           <MenuItem
             icon="shield"
-            iconColor="#6b7280"
-            iconBg="#f3f4f6"
             label="Politique de confidentialité"
             onPress={() =>
               openExternalPage(
@@ -492,8 +472,6 @@ export default function ProfileScreen() {
           />
           <MenuItem
             icon="question-circle"
-            iconColor="#0ea5e9"
-            iconBg="#e0f2fe"
             label="Aide & Support"
             onPress={() =>
               openExternalPage(
@@ -502,30 +480,14 @@ export default function ProfileScreen() {
               )
             }
           />
-          <MenuItem
-            icon="info-circle"
-            iconColor="#6b7280"
-            iconBg="#f3f4f6"
-            label="Version"
-            value={appVersion}
-            isLast
-          />
+          <MenuItem icon="info-circle" label="Version" value={appVersion} isLast />
         </Card>
 
         <View className="mt-6">
-          <Card padding="none" shadow="sm">
-            <MenuItem
-              icon="sign-out"
-              iconColor="#ef4444"
-              iconBg="#fee2e2"
-              label="Déconnexion"
-              onPress={handleLogout}
-              danger
-            />
+          <Card padding="none">
+            <MenuItem icon="sign-out" label="Déconnexion" onPress={handleLogout} danger />
             <MenuItem
               icon="trash"
-              iconColor="#dc2626"
-              iconBg="#fee2e2"
               label="Supprimer mon compte"
               onPress={handleDeleteAccount}
               isLast

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Transaction } from '@/services/transaction.service';
 import { Icon } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 import type { IconName } from '@/components/ui';
 import {
   getCategoryLabel,
@@ -17,6 +18,7 @@ interface TransactionItemProps {
 
 function TransactionItem({ transaction }: TransactionItemProps) {
   const router = useRouter();
+  const colors = useThemeStore(state => state.colors);
 
   const getTypeIcon = (): IconName => {
     switch (transaction.type) {
@@ -33,30 +35,33 @@ function TransactionItem({ transaction }: TransactionItemProps) {
     }
   };
 
-  const getStatusColor = () => {
+  const getStatusClasses = () => {
     switch (transaction.status) {
       case 'completed':
-        return 'text-green-600';
+        return {
+          dot: 'bg-success dark:bg-success-dark',
+          text: 'text-success dark:text-success-dark',
+        };
       case 'pending':
-        return 'text-yellow-600';
+        return {
+          dot: 'bg-warning dark:bg-warning-dark',
+          text: 'text-warning dark:text-warning-dark',
+        };
       case 'failed':
-        return 'text-red-600';
-      case 'cancelled':
-        return 'text-gray-500 dark:text-gray-400';
+        return { dot: 'bg-danger dark:bg-danger-dark', text: 'text-danger dark:text-danger-dark' };
       default:
-        return 'text-gray-600 dark:text-gray-300';
+        return { dot: 'bg-gray-400', text: 'text-gray-600 dark:text-gray-300' };
     }
   };
 
   const formatAmount = () => {
     const sign = transaction.type === 'contribution' || transaction.type === 'refund' ? '+' : '-';
+    // Charte : montants en ink ; seul un montant négatif passe en danger.
     const color =
-      transaction.type === 'contribution' || transaction.type === 'refund'
-        ? 'text-green-600'
-        : 'text-red-600';
+      sign === '+' ? 'text-gray-900 dark:text-gray-50' : 'text-danger dark:text-danger-dark';
 
     return (
-      <Text className={`text-base font-bold ${color}`}>
+      <Text className={`text-base font-semibold tabular-nums ${color}`}>
         {sign}
         {transaction.amount.toLocaleString()} {transaction.currency}
       </Text>
@@ -74,27 +79,27 @@ function TransactionItem({ transaction }: TransactionItemProps) {
 
   return (
     <TouchableOpacity
-      className="bg-white dark:bg-gray-800 px-4 py-4 border-b border-gray-100 dark:border-gray-700"
+      className="bg-white dark:bg-gray-800 px-4 py-4 border-b border-gray-200 dark:border-gray-700"
       onPress={() => {
         router.push(`/(screens)/transaction-details?id=${transaction._id}`);
       }}
     >
       <View className="flex-row items-center">
         {/* Icon */}
-        <View className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full items-center justify-center mr-3">
-          <Icon name={getTypeIcon()} size={20} color="#0284c7" />
+        <View className="w-8 items-center mr-3">
+          <Icon name={getTypeIcon()} size={18} color={colors.inkMuted} />
         </View>
 
         {/* Transaction Info */}
         <View className="flex-1">
-          <Text className="text-gray-800 dark:text-gray-100 font-medium mb-1">
+          <Text className="text-gray-900 dark:text-gray-100 font-medium mb-1">
             {transaction.description || getTransactionTypeLabel(transaction.type)}
           </Text>
           <View className="flex-row items-center">
             <Text className="text-gray-600 dark:text-gray-300 text-xs mr-2">{formatDate()}</Text>
             {transaction.category && (
               <>
-                <View className="w-1 h-1 bg-gray-400 rounded-full mr-2" />
+                <Text className="text-gray-400 text-xs mr-2">·</Text>
                 <Text className="text-gray-600 dark:text-gray-300 text-xs">
                   {getCategoryLabel(transaction.category)}
                 </Text>
@@ -102,9 +107,12 @@ function TransactionItem({ transaction }: TransactionItemProps) {
             )}
           </View>
           {transaction.status !== 'completed' && (
-            <Text className={`text-xs mt-1 ${getStatusColor()}`}>
-              {getTransactionStatusLabel(transaction.status)}
-            </Text>
+            <View className="flex-row items-center mt-1">
+              <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${getStatusClasses().dot}`} />
+              <Text className={`text-xs ${getStatusClasses().text}`}>
+                {getTransactionStatusLabel(transaction.status)}
+              </Text>
+            </View>
           )}
         </View>
 

@@ -1,47 +1,42 @@
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { APP_URL, buttonPrimary, buttonSecondary, container } from '../ui';
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface text-ink">
       <Navbar />
 
-      <div className="bg-gradient-to-br from-blue-50 to-white py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">À propos de Badenya</h1>
-            <p className="text-xl text-gray-600">L'épargne collective, simple et transparente</p>
+      <main>
+        <header className="border-b border-border">
+          <div className={`${container} py-16 sm:py-20`}>
+            <h1 className="text-[2rem] leading-[1.12] font-semibold tracking-[-0.025em] sm:text-[2.5rem] lg:text-5xl">À propos de Badenya</h1>
+            <p className="mt-5 max-w-[34rem] text-lg text-ink-muted sm:text-xl">L'épargne collective, simple et transparente</p>
           </div>
+        </header>
 
-          <section className="bg-white rounded-xl shadow-lg p-8 mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-6">Notre mission</h2>
-            <p className="text-lg text-gray-700 leading-relaxed mb-4">
+        <div className={`${container} grid gap-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16`}>
+          <h2 className="text-2xl font-semibold tracking-[-0.015em] sm:text-[2rem] sm:leading-tight">Notre mission</h2>
+          <section>
+            <p className="max-w-[62ch] text-lg leading-relaxed text-ink">
               Badenya modernise les pratiques d'épargne collective en les rendant accessibles, transparentes et faciles à suivre.
             </p>
-            <p className="text-lg text-gray-700 leading-relaxed">
+            <p className="mt-5 max-w-[62ch] text-lg leading-relaxed text-ink-muted">
               Cotisations, propositions et décisions du groupe sont réunies dans un espace commun : les membres suivent les opérations, les responsables valident les écritures.
             </p>
-          </section>
 
-          <div className="text-center">
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a
-                href="https://badenya.naimba.com"
-                className="bg-blue-700 hover:bg-blue-800 text-white px-8 py-4 rounded-lg text-lg font-semibold transition"
-              >
+            <div className="mt-10 flex flex-col gap-3 border-t border-border pt-8 sm:flex-row">
+              <a href={APP_URL} className={buttonPrimary}>
                 Ouvrir l’application
               </a>
-              <Link
-                to="/contact"
-                className="bg-white hover:bg-gray-50 text-blue-700 px-8 py-4 rounded-lg text-lg font-semibold transition border-2 border-blue-600"
-              >
+              <Link to="/contact" className={buttonSecondary}>
                 Nous contacter
               </Link>
             </div>
-          </div>
+          </section>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, ActivityIndicator, Text } from 'react-native';
+import { useThemeStore } from '@/store/themeStore';
 
 interface LoadingProps {
   size?: 'small' | 'large';
@@ -9,11 +10,12 @@ interface LoadingProps {
 }
 
 export function Loading({ size = 'large', text, fullScreen = false, testID }: LoadingProps) {
+  const accent = useThemeStore(state => state.colors.accent);
   const content = (
     <View className="items-center justify-center" testID={testID}>
       <ActivityIndicator
         size={size}
-        color="#0284c7"
+        color={accent}
         testID={testID ? `${testID}-indicator` : undefined}
       />
       {text && <Text className="text-gray-600 dark:text-gray-300 text-base mt-4">{text}</Text>}
@@ -22,7 +24,7 @@ export function Loading({ size = 'large', text, fullScreen = false, testID }: Lo
 
   if (fullScreen) {
     return (
-      <View className="flex-1 items-center justify-center bg-white dark:bg-gray-800">
+      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-gray-950">
         {content}
       </View>
     );

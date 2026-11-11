@@ -2,7 +2,9 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Proposal } from '@/services/proposal.service';
-import { Icon } from '@/components/ui';
+import { Icon, StatusText } from '@/components/ui';
+import type { StatusTone } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 import { getCategoryLabel } from '@/constants/labels';
 
 interface VoteCardProps {
@@ -12,26 +14,16 @@ interface VoteCardProps {
 function VoteCard({ proposal }: VoteCardProps) {
   const router = useRouter();
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, { bg: string; text: string; border: string }> = {
-      pending: {
-        bg: 'bg-yellow-50 dark:bg-yellow-950',
-        text: 'text-yellow-700',
-        border: 'border-yellow-500',
-      },
-      approved: {
-        bg: 'bg-green-50 dark:bg-green-950',
-        text: 'text-green-700',
-        border: 'border-green-500',
-      },
-      rejected: { bg: 'bg-red-50 dark:bg-red-950', text: 'text-red-700', border: 'border-red-500' },
-      executed: {
-        bg: 'bg-blue-50 dark:bg-blue-950',
-        text: 'text-blue-700',
-        border: 'border-blue-500',
-      },
+  const colors = useThemeStore(state => state.colors);
+
+  const getStatusTone = (status: string): StatusTone => {
+    const tones: Record<string, StatusTone> = {
+      pending: 'warning',
+      approved: 'success',
+      rejected: 'danger',
+      executed: 'success',
     };
-    return colors[status] || colors.pending;
+    return tones[status] ?? 'warning';
   };
 
   const calculateProgress = () => {
@@ -72,7 +64,6 @@ function VoteCard({ proposal }: VoteCardProps) {
     router.push(`/(screens)/proposal-details?id=${proposal._id}`);
   };
 
-  const statusColors = getStatusColor(proposal.status);
   const progress = calculateProgress();
   const stats = getVoteStats();
   const isActive = proposal.status === 'pending';
@@ -80,13 +71,13 @@ function VoteCard({ proposal }: VoteCardProps) {
   return (
     <TouchableOpacity
       onPress={handlePress}
-      className={`bg-white dark:bg-gray-800 rounded-xl p-4 mb-3 shadow-sm border ${statusColors.border}`}
+      className="bg-white dark:bg-gray-800 rounded-control p-4 mb-3 border border-gray-200 dark:border-gray-700"
       activeOpacity={0.7}
     >
       {/* Header */}
       <View className="flex-row items-start justify-between mb-3">
         <View className="flex-1 mr-3">
-          <Text className="text-gray-800 dark:text-gray-100 font-bold text-lg mb-1">
+          <Text className="text-gray-900 dark:text-gray-50 font-semibold text-base mb-1">
             {proposal.title}
           </Text>
           <Text className="text-gray-600 dark:text-gray-300 text-sm" numberOfLines={2}>
@@ -95,21 +86,28 @@ function VoteCard({ proposal }: VoteCardProps) {
         </View>
 
         {/* Status Badge */}
-        <View className={`px-3 py-1 rounded-full ${statusColors.bg}`}>
-          <Text className={`text-xs font-medium ${statusColors.text}`}>
-            {proposal.status === 'pending' && 'En cours'}
-            {proposal.status === 'approved' && 'Approuvé'}
-            {proposal.status === 'rejected' && 'Rejeté'}
-            {proposal.status === 'executed' && 'Exécuté'}
-          </Text>
-        </View>
+        <StatusText
+          size="xs"
+          tone={getStatusTone(proposal.status)}
+          label={
+            proposal.status === 'pending'
+              ? 'En cours'
+              : proposal.status === 'approved'
+                ? 'Approuvé'
+                : proposal.status === 'rejected'
+                  ? 'Rejeté'
+                  : proposal.status === 'executed'
+                    ? 'Exécuté'
+                    : ''
+          }
+        />
       </View>
 
       {/* Amount */}
       <View className="mb-3">
         <View>
           <Text className="text-gray-500 dark:text-gray-400 text-xs mb-1">Montant</Text>
-          <Text className="text-primary-600 font-bold text-lg">
+          <Text className="text-gray-900 dark:text-gray-50 font-semibold text-lg tabular-nums">
             {formatAmount(proposal.amount)}
           </Text>
         </View>
@@ -120,12 +118,15 @@ function VoteCard({ proposal }: VoteCardProps) {
         <View className="mb-3">
           <View className="flex-row justify-between mb-1">
             <Text className="text-gray-600 dark:text-gray-300 text-xs">Progression du vote</Text>
-            <Text className="text-gray-800 dark:text-gray-100 text-xs font-medium">
+            <Text className="text-gray-900 dark:text-gray-100 text-xs font-medium tabular-nums">
               {progress}%
             </Text>
           </View>
-          <View className="h-2 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-            <View className="h-full bg-primary-600" style={{ width: `${progress}%` }} />
+          <View className="h-2 bg-gray-100 dark:bg-gray-950 rounded-sm overflow-hidden">
+            <View
+              className="h-full bg-primary-600 dark:bg-primary-400"
+              style={{ width: `${progress}%` }}
+            />
           </View>
         </View>
       )}
@@ -134,20 +135,20 @@ function VoteCard({ proposal }: VoteCardProps) {
       <View className="flex-row items-center justify-between mb-3 pb-3 border-b border-gray-100 dark:border-gray-700">
         <View className="flex-row items-center">
           <View className="flex-row items-center mr-4">
-            <Icon name="thumbs-up" size={14} color="#16a34a" />
-            <Text className="text-gray-700 dark:text-gray-200 text-sm font-medium">
+            <Icon name="thumbs-up" size={14} color={colors.inkMuted} />
+            <Text className="ml-1.5 text-gray-900 dark:text-gray-100 text-sm font-medium tabular-nums">
               {stats.for}
             </Text>
           </View>
           <View className="flex-row items-center mr-4">
-            <Icon name="thumbs-down" size={14} color="#dc2626" />
-            <Text className="text-gray-700 dark:text-gray-200 text-sm font-medium">
+            <Icon name="thumbs-down" size={14} color={colors.inkMuted} />
+            <Text className="ml-1.5 text-gray-900 dark:text-gray-100 text-sm font-medium tabular-nums">
               {stats.against}
             </Text>
           </View>
           <View className="flex-row items-center">
-            <Icon name="minus-circle" size={14} color="#6b7280" />
-            <Text className="text-gray-700 dark:text-gray-200 text-sm font-medium">
+            <Icon name="minus-circle" size={14} color={colors.inkMuted} />
+            <Text className="ml-1.5 text-gray-900 dark:text-gray-100 text-sm font-medium tabular-nums">
               {stats.abstain}
             </Text>
           </View>

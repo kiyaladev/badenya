@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Notification } from '@/services/notification.service';
 import { Icon } from '@/components/ui';
 import type { IconName } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 
 interface NotificationItemProps {
   notification: Notification;
@@ -17,6 +18,7 @@ export default function NotificationItem({
   onDelete,
 }: NotificationItemProps) {
   const router = useRouter();
+  const colors = useThemeStore(state => state.colors);
 
   const getNotificationIcon = (type: string): IconName => {
     const icons: Record<string, IconName> = {
@@ -33,15 +35,6 @@ export default function NotificationItem({
       group_archived: 'archive',
     };
     return icons[type] || 'bell';
-  };
-
-  const getPriorityColor = (priority: string) => {
-    const colors: Record<string, string> = {
-      high: 'border-red-500 bg-red-50 dark:bg-red-950',
-      normal: 'border-primary-500 bg-primary-50 dark:bg-gray-800',
-      low: 'border-gray-300 bg-gray-50 dark:bg-gray-900',
-    };
-    return colors[priority] || colors.normal;
   };
 
   const getTimeAgo = (date: string | Date) => {
@@ -73,24 +66,25 @@ export default function NotificationItem({
   return (
     <TouchableOpacity
       onPress={handlePress}
-      className={`mb-3 rounded-xl border-l-4 ${getPriorityColor(notification.priority)} ${
-        !notification.isRead ? 'bg-white dark:bg-gray-800 shadow-sm' : 'bg-gray-50 dark:bg-gray-900'
+      // Bordure neutre de 1 px ; une notification non lue se repère au point accent.
+      className={`mb-3 rounded-control border border-gray-200 dark:border-gray-700 ${
+        !notification.isRead ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-950'
       }`}
       activeOpacity={0.7}
     >
       <View className="p-4">
         <View className="flex-row items-start">
           {/* Icon */}
-          <View className="w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-700 items-center justify-center mr-3">
-            <Icon name={getNotificationIcon(notification.type)} size={18} color="#6b7280" />
+          <View className="w-6 items-center mr-3 mt-0.5">
+            <Icon name={getNotificationIcon(notification.type)} size={18} color={colors.inkMuted} />
           </View>
 
           {/* Content */}
           <View className="flex-1">
             <View className="flex-row items-start justify-between mb-1">
               <Text
-                className={`flex-1 text-gray-800 dark:text-gray-100 ${
-                  !notification.isRead ? 'font-bold' : 'font-medium'
+                className={`flex-1 text-gray-900 dark:text-gray-100 ${
+                  !notification.isRead ? 'font-semibold' : 'font-medium'
                 }`}
               >
                 {notification.title}
@@ -98,7 +92,7 @@ export default function NotificationItem({
 
               {/* Unread indicator */}
               {!notification.isRead && (
-                <View className="w-2 h-2 bg-primary-600 rounded-full ml-2 mt-1" />
+                <View className="w-2 h-2 bg-primary-600 dark:bg-primary-400 rounded-full ml-2 mt-1.5" />
               )}
             </View>
 
@@ -108,7 +102,9 @@ export default function NotificationItem({
 
             {/* Footer */}
             <View className="flex-row items-center justify-between">
-              <Text className="text-gray-400 text-xs">{getTimeAgo(notification.createdAt)}</Text>
+              <Text className="text-gray-500 dark:text-gray-400 text-xs">
+                {getTimeAgo(notification.createdAt)}
+              </Text>
 
               {/* Actions */}
               <View className="flex-row">
@@ -118,9 +114,11 @@ export default function NotificationItem({
                       e.stopPropagation();
                       onMarkAsRead(notification._id);
                     }}
-                    className="px-3 py-1"
+                    className="px-3 py-2"
                   >
-                    <Text className="text-primary-600 text-xs font-medium">Marquer lu</Text>
+                    <Text className="text-primary-600 dark:text-primary-400 text-xs font-medium">
+                      Marquer lu
+                    </Text>
                   </TouchableOpacity>
                 )}
 
@@ -129,9 +127,11 @@ export default function NotificationItem({
                     e.stopPropagation();
                     onDelete(notification._id);
                   }}
-                  className="px-3 py-1"
+                  className="px-3 py-2"
                 >
-                  <Text className="text-red-600 text-xs font-medium">Supprimer</Text>
+                  <Text className="text-gray-600 dark:text-gray-300 text-xs font-medium">
+                    Supprimer
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>

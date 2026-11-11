@@ -13,3 +13,5 @@ export { default as EmptyState } from './EmptyState';
 export { default as Icon } from './Icon';
 export type { IconName } from './Icon';
 export { StatItem } from './StatsCard';
+export { default as StatusText } from './StatusText';
+export type { StatusTone } from './StatusText';

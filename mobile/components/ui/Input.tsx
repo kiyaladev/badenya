@@ -40,7 +40,7 @@ export default function Input({
     const baseStyles: ViewStyle = {
       flexDirection: 'row',
       alignItems: 'center',
-      borderRadius: 12,
+      borderRadius: 6,
       minHeight: 52,
     };
 
@@ -50,21 +50,21 @@ export default function Input({
           ...baseStyles,
           backgroundColor: colors.card,
           borderWidth: error || isFocused ? 2 : 1,
-          borderColor: error ? '#ef4444' : isFocused ? '#0284c7' : '#e5e7eb',
+          borderColor: error ? colors.danger : isFocused ? colors.accent : colors.border,
         };
       case 'filled':
         return {
           ...baseStyles,
-          backgroundColor: isFocused ? colors.card : colors.surface,
-          borderWidth: 2,
-          borderColor: error ? '#ef4444' : isFocused ? '#0284c7' : 'transparent',
+          backgroundColor: colors.card,
+          borderWidth: error || isFocused ? 2 : 1,
+          borderColor: error ? colors.danger : isFocused ? colors.accent : colors.border,
         };
       default:
         return {
           ...baseStyles,
-          backgroundColor: isFocused ? colors.card : colors.surface,
-          borderWidth: 2,
-          borderColor: error ? '#ef4444' : isFocused ? '#0284c7' : 'transparent',
+          backgroundColor: colors.card,
+          borderWidth: error || isFocused ? 2 : 1,
+          borderColor: error ? colors.danger : isFocused ? colors.accent : colors.border,
         };
     }
   };
@@ -73,7 +73,7 @@ export default function Input({
   const labelStyle: TextStyle = {
     fontSize: 14,
     fontWeight: '500',
-    color: error ? '#ef4444' : isFocused ? '#0284c7' : '#374151',
+    color: error ? colors.danger : colors.inkMuted,
     marginBottom: 8,
   };
   const leftIconStyle: ViewStyle = { paddingLeft: 14 };
@@ -92,7 +92,7 @@ export default function Input({
     alignItems: 'center',
     marginTop: 6,
   };
-  const errorTextStyle: TextStyle = { fontSize: 13, color: '#ef4444' };
+  const errorTextStyle: TextStyle = { fontSize: 13, color: colors.danger };
   const helperTextStyle: TextStyle = { fontSize: 13, color: colors.textSecondary, marginTop: 6 };
 
   return (
@@ -104,7 +104,7 @@ export default function Input({
 
         <TextInput
           style={[inputTextStyle, inputLeftSpacingStyle, inputRightSpacingStyle, style]}
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors.placeholder}
           onFocus={handleFocus}
           onBlur={handleBlur}
           accessibilityLabel={props.accessibilityLabel || label}

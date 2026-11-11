@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Image, ViewStyle } from 'react-native';
+import { useThemeStore } from '@/store/themeStore';
 
 interface AvatarProps {
   name?: string;
@@ -16,17 +17,6 @@ const sizeMap = {
   xl: { container: 80, text: 28 },
 };
 
-const colorPalette = [
-  '#0284c7', // primary blue
-  '#c026d3', // secondary purple
-  '#10b981', // green
-  '#f59e0b', // amber
-  '#ef4444', // red
-  '#8b5cf6', // violet
-  '#06b6d4', // cyan
-  '#f97316', // orange
-];
-
 const getInitials = (name: string): string => {
   if (!name) return '?';
   const words = name.trim().split(' ');
@@ -36,15 +26,11 @@ const getInitials = (name: string): string => {
   return name.substring(0, 2).toUpperCase();
 };
 
-const getBackgroundColor = (name: string): string => {
-  if (!name) return colorPalette[0];
-  const charCodeSum = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return colorPalette[charCodeSum % colorPalette.length];
-};
-
 export default function Avatar({ name, imageUrl, size = 'md', backgroundColor }: AvatarProps) {
   const dimensions = sizeMap[size];
-  const bgColor = backgroundColor || (name ? getBackgroundColor(name) : colorPalette[0]);
+  const colors = useThemeStore(state => state.colors);
+  // Avatar neutre (charte : pas de pastilles multicolores) : fond canvas, initiales ink-muted.
+  const bgColor = backgroundColor || colors.canvas;
   const initials = getInitials(name || '');
 
   const containerStyle: ViewStyle = {
@@ -55,6 +41,8 @@ export default function Avatar({ name, imageUrl, size = 'md', backgroundColor }:
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
   };
 
   if (imageUrl) {
@@ -71,7 +59,7 @@ export default function Avatar({ name, imageUrl, size = 'md', backgroundColor }:
   }
 
   const textStyle = {
-    color: '#ffffff',
+    color: colors.inkMuted,
     fontSize: dimensions.text,
     fontWeight: '600' as const,
   };

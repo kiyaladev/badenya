@@ -14,9 +14,9 @@ export default function ConfirmationModal({ title, id, onClose, children }: { ti
       if (root) root.inert = previousInert || false;
     };
   }, [onClose]);
-  return createPortal(<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
-    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} onClick={event => event.stopPropagation()} className="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto">
-      <h2 id={id} className="text-lg font-semibold text-gray-900 mb-2">{title}</h2>{children}
+  return createPortal(<div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={onClose}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} onClick={event => event.stopPropagation()} className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-md border border-border bg-surface p-6 shadow-[0_16px_48px_rgba(23,32,31,0.18)]">
+      <h2 id={id} className="mb-2 text-base font-semibold text-ink">{title}</h2>{children}
     </div>
   </div>, document.body);
 }

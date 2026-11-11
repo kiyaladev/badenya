@@ -9,17 +9,18 @@ import {
   Keyboard,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import authService from '@/services/auth.service';
 import { getErrorMessage } from '@/utils/errorHandler';
 import { Button, Input, Icon } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 import { authForm, authHeaderStyle } from './(auth)/forgot-password';
 
 export default function ResetPassword() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useThemeStore(state => state.colors);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
@@ -47,7 +48,7 @@ export default function ResetPassword() {
     return (
       <View className={authForm.success}>
         <View className={authForm.successIcon}>
-          <Icon name="check" size={40} color="#0284c7" />
+          <Icon name="check" size={40} color={colors.success} />
         </View>
         <Text className={authForm.successTitle}>Mot de passe modifié</Text>
         <Text className={authForm.successText}>Vous pouvez maintenant vous connecter.</Text>
@@ -72,22 +73,17 @@ export default function ResetPassword() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <LinearGradient
-          colors={['#0284c7', '#0369a1']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={authHeaderStyle(insets.top)}
-        >
+        <View style={authHeaderStyle(insets.top)}>
           <View className={authForm.headerContent}>
             <View className={authForm.logo}>
-              <Icon name="key" size={30} color="#ffffff" />
+              <Icon name="key" size={28} color={colors.accent} />
             </View>
             <Text className={authForm.title}>Nouveau mot de passe</Text>
             <Text className={authForm.subtitle}>
               Choisissez un mot de passe d'au moins 8 caractères
             </Text>
           </View>
-        </LinearGradient>
+        </View>
 
         <View className={authForm.formCard}>
           <Input
@@ -95,7 +91,7 @@ export default function ResetPassword() {
             value={password}
             onChangeText={setPassword}
             secureTextEntry
-            leftIcon={<Icon name="lock" size={18} color="#9ca3af" />}
+            leftIcon={<Icon name="lock" size={18} color={colors.inkMuted} />}
           />
           <Input
             label="Confirmer le mot de passe"
@@ -103,7 +99,7 @@ export default function ResetPassword() {
             onChangeText={setConfirm}
             secureTextEntry
             error={error}
-            leftIcon={<Icon name="lock" size={18} color="#9ca3af" />}
+            leftIcon={<Icon name="lock" size={18} color={colors.inkMuted} />}
           />
           <View className={authForm.submitButton}>
             <Button title="Enregistrer" onPress={handleSubmit} loading={busy} fullWidth size="lg" />

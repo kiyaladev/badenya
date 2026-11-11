@@ -5,49 +5,15 @@ import { useThemeStore } from '@/store/themeStore';
 import type { Group } from '@/services/group.service';
 import { GROUP_TYPE_ICONS, getGroupTypeLabel } from '@/constants/labels';
 import { Icon } from '@/components/ui';
+import { tabularNums } from '@/constants/Theme';
 
 interface GroupCardProps {
   group: Group;
 }
 
-// Group type configuration
-const groupTypeConfig = {
-  tontine: {
-    bgColor: '#fae8ff',
-    textColor: '#a21caf',
-    iconColor: '#c026d3',
-  },
-  association: {
-    bgColor: '#dcfce7',
-    textColor: '#166534',
-    iconColor: '#10b981',
-  },
-  family: {
-    bgColor: '#dbeafe',
-    textColor: '#1e40af',
-    iconColor: '#3b82f6',
-  },
-  friends: {
-    bgColor: '#fef3c7',
-    textColor: '#92400e',
-    iconColor: '#f59e0b',
-  },
-  project: {
-    bgColor: '#ffedd5',
-    textColor: '#c2410c',
-    iconColor: '#f97316',
-  },
-};
-
 function GroupCard({ group }: GroupCardProps) {
   const router = useRouter();
   const colors = useThemeStore(state => state.colors);
-
-  const typeConfig = groupTypeConfig[group.type as keyof typeof groupTypeConfig] || {
-    bgColor: '#f3f4f6',
-    textColor: '#374151',
-    iconColor: '#6b7280',
-  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-FR', {
@@ -59,16 +25,11 @@ function GroupCard({ group }: GroupCardProps) {
 
   const cardStyle: ViewStyle = {
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
     borderWidth: 1,
-    borderColor: '#f3f4f6',
+    borderColor: colors.border,
   };
 
   const headerStyle = {
@@ -83,11 +44,9 @@ function GroupCard({ group }: GroupCardProps) {
     flex: 1,
     marginRight: 12,
   };
+  // Icône du type en ink-muted, sans tuile colorée (charte).
   const iconContainerStyle = {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: typeConfig.bgColor,
+    width: 24,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     marginRight: 12,
@@ -100,16 +59,19 @@ function GroupCard({ group }: GroupCardProps) {
     marginBottom: 2,
   };
   const descriptionStyle = { fontSize: 13, color: colors.textSecondary };
+  // Le type est un badge neutre (canvas + ink-muted).
   const badgeStyle = {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: typeConfig.bgColor,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    backgroundColor: colors.canvas,
+    borderWidth: 1,
+    borderColor: colors.border,
   };
   const badgeTextStyle = {
-    fontSize: 11,
-    fontWeight: '600' as const,
-    color: typeConfig.textColor,
+    fontSize: 12,
+    fontWeight: '500' as const,
+    color: colors.inkMuted,
   };
   const statsStyle = {
     flexDirection: 'row' as const,
@@ -117,16 +79,21 @@ function GroupCard({ group }: GroupCardProps) {
     alignItems: 'center' as const,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
+    borderTopColor: colors.border,
   };
   const statsLabelStyle = {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     marginBottom: 4,
     fontWeight: '500' as const,
   };
-  const balanceStyle = { fontSize: 18, fontWeight: '700' as const, color: colors.primary };
-  const currencyStyle = { fontSize: 12, fontWeight: '500' as const };
+  const balanceStyle = {
+    fontSize: 18,
+    fontWeight: '600' as const,
+    color: colors.text,
+    ...tabularNums,
+  };
+  const currencyStyle = { fontSize: 12, fontWeight: '500' as const, color: colors.textSecondary };
   const membersColumnStyle = { alignItems: 'center' as const };
   const membersHeaderStyle = {
     flexDirection: 'row' as const,
@@ -134,12 +101,18 @@ function GroupCard({ group }: GroupCardProps) {
     marginBottom: 4,
   };
   const membersIconStyle = { marginRight: 4 };
-  const membersCountStyle = { fontSize: 16, fontWeight: '700' as const, color: colors.text };
+  const membersCountStyle = {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: colors.text,
+    ...tabularNums,
+  };
   const contributionColumnStyle = { alignItems: 'flex-end' as const };
   const contributionValueStyle = {
     fontSize: 16,
-    fontWeight: '700' as const,
+    fontWeight: '600' as const,
     color: colors.text,
+    ...tabularNums,
   };
 
   return (
@@ -156,7 +129,7 @@ function GroupCard({ group }: GroupCardProps) {
             <Icon
               name={GROUP_TYPE_ICONS[group.type] ?? 'users'}
               size={20}
-              color={typeConfig.iconColor}
+              color={colors.inkMuted}
             />
           </View>
           <View style={titleContainerStyle}>

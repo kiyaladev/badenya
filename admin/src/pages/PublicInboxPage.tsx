@@ -3,6 +3,8 @@ import api from '../services/api';
 import AdminLayout from '../components/AdminLayout';
 import Pagination from '../components/Pagination';
 import { ErrorMessage, LoadingState } from '../components/Feedback';
+import StatusText from '../components/StatusText';
+import { ui } from '../utils/ui';
 interface Contact { _id: string; name: string; email: string; subject: string; message: string; status: 'new' | 'handled'; createdAt: string; }
 interface Subscription { _id: string; email: string; active: boolean; consentedAt: string; }
 export default function PublicInboxPage() {
@@ -27,22 +29,30 @@ export default function PublicInboxPage() {
     catch { setError('Le message n’a pas pu être marqué comme traité.'); }
     finally { setBusy(''); }
   }
+  const tabClass = (active: boolean) => `rounded px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${active ? 'bg-accent-weak text-accent' : 'text-ink-muted hover:text-ink'}`;
   return <AdminLayout subtitle="Messages et newsletter">
-    <div className="flex flex-wrap gap-3 mb-6">
-      <button aria-pressed={tab === 'contact'} className="border rounded-lg p-3 text-gray-800" onClick={() => { setTab('contact'); setStatus('new'); setPage(1); }}>Messages</button>
-      <button aria-pressed={tab === 'newsletter'} className="border rounded-lg p-3 text-gray-800" onClick={() => { setTab('newsletter'); setStatus('active'); setPage(1); }}>Newsletter</button>
-      <label className="text-gray-800">Statut<select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} className="ml-2 p-3 border rounded-lg bg-white">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="inline-flex gap-0.5 rounded-md border border-border bg-surface p-0.5">
+        <button aria-pressed={tab === 'contact'} className={tabClass(tab === 'contact')} onClick={() => { setTab('contact'); setStatus('new'); setPage(1); }}>Messages</button>
+        <button aria-pressed={tab === 'newsletter'} className={tabClass(tab === 'newsletter')} onClick={() => { setTab('newsletter'); setStatus('active'); setPage(1); }}>Newsletter</button>
+      </div>
+      <label className="flex items-center gap-2 text-sm text-ink-muted">Statut<select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} className={`${ui.field} w-auto!`}>
         {tab === 'contact' ? <><option value="new">À traiter</option><option value="handled">Traités</option><option value="">Tous</option></> : <><option value="active">Actifs</option><option value="inactive">Désinscrits</option></>}
       </select></label>
     </div>
     {error && <ErrorMessage message={error} />}
     {loading ? <LoadingState /> : <>
-      {tab === 'contact' ? <div className="space-y-4">{contacts.map(contact => <article className="bg-white p-5 rounded-xl border border-gray-200 break-words" key={contact._id}>
-        <h3 className="font-semibold text-lg text-gray-900">{contact.subject}</h3><p className="text-sm text-gray-700">{contact.name} · {contact.email} · {new Date(contact.createdAt).toLocaleDateString('fr-FR')}</p>
-        <p className="whitespace-pre-wrap text-gray-800 my-4">{contact.message}</p>
-        {contact.status === 'new' ? <button disabled={busy === contact._id} onClick={() => void markHandled(contact._id)} className="rounded-lg bg-blue-700 text-white px-4 py-2 disabled:opacity-60">{busy === contact._id ? 'Enregistrement…' : 'Marquer comme traité'}</button> : <p className="text-green-800">Traité</p>}
-      </article>)}</div> : <ul className="space-y-3">{subscriptions.map(subscription => <li key={subscription._id} className="rounded-lg border bg-white p-4 break-words text-gray-800">{subscription.email}<span className="block text-sm text-gray-700">Consentement : {new Date(subscription.consentedAt).toLocaleDateString('fr-FR')}</span></li>)}</ul>}
-      {total === 0 && <p className="text-gray-700">Aucun résultat.</p>}<Pagination page={page} limit={limit} total={total} onChange={setPage} />
+      {tab === 'contact' ? (contacts.length > 0 && <div className={`${ui.card} divide-y divide-border`}>{contacts.map(contact => <article className="px-5 py-4 break-words" key={contact._id}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-ink">{contact.subject}</h3>
+            <p className="text-sm text-ink-muted">{contact.name} · {contact.email} · <span className="tabular">{new Date(contact.createdAt).toLocaleDateString('fr-FR')}</span></p>
+          </div>
+          {contact.status === 'new' ? <button disabled={busy === contact._id} onClick={() => void markHandled(contact._id)} className={ui.secondaryButton}>{busy === contact._id ? 'Enregistrement…' : 'Marquer comme traité'}</button> : <StatusText tone="success">Traité</StatusText>}
+        </div>
+        <p className="mt-3 max-w-[75ch] text-sm leading-relaxed whitespace-pre-wrap text-ink">{contact.message}</p>
+      </article>)}</div>) : (subscriptions.length > 0 && <ul className={`${ui.card} divide-y divide-border`}>{subscriptions.map(subscription => <li key={subscription._id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm break-words text-ink">{subscription.email}<span className="block text-sm text-ink-muted">Consentement : <span className="tabular">{new Date(subscription.consentedAt).toLocaleDateString('fr-FR')}</span></span></li>)}</ul>)}
+      {total === 0 && <p className={`${ui.card} px-5 py-8 text-center text-sm text-ink-muted`}>Aucun résultat.</p>}<Pagination page={page} limit={limit} total={total} onChange={setPage} />
     </>}
   </AdminLayout>;
 }

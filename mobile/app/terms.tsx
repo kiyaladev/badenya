@@ -1,8 +1,8 @@
 import { ScrollView, Text } from 'react-native';
 export default function LegalPage() {
   return (
-    <ScrollView className="flex-1 bg-white dark:bg-gray-900 p-6">
-      <Text className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+    <ScrollView className="flex-1 bg-white dark:bg-gray-950 p-6">
+      <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-6">
         Conditions d’utilisation
       </Text>
       <Text className="text-gray-700 dark:text-gray-200 leading-7">

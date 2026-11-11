@@ -8,7 +8,9 @@ import { useEffect, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTransactionStore } from '@/store/transactionStore';
 import { useGroupStore } from '@/store/groupStore';
-import { Icon, Loading } from '@/components/ui';
+import { Icon, Loading, StatusText } from '@/components/ui';
+import type { StatusTone } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 import type { IconName } from '@/components/ui/Icon';
 import {
   getOperatorLabel,
@@ -21,6 +23,7 @@ export default function TransactionDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [refreshing, setRefreshing] = useState(false);
+  const colors = useThemeStore(state => state.colors);
 
   const {
     currentTransaction,
@@ -105,9 +108,9 @@ export default function TransactionDetailsScreen() {
 
   if (!currentTransaction) {
     return (
-      <View className="flex-1 bg-gray-50 dark:bg-gray-900 items-center justify-center px-6">
-        <Icon name="times-circle" size={48} color="#dc2626" />
-        <Text className="text-gray-800 dark:text-gray-100 text-xl font-bold mb-2">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
+        <Icon name="times-circle" size={48} color={colors.inkMuted} />
+        <Text className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2">
           Transaction introuvable
         </Text>
         <Text className="text-gray-600 dark:text-gray-300 text-center mb-6">
@@ -115,7 +118,7 @@ export default function TransactionDetailsScreen() {
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="bg-primary-600 py-3 px-6 rounded-lg"
+          className="bg-primary-600 active:bg-primary-700 py-3 px-6 rounded-control"
         >
           <Text className="text-white font-semibold">Retour</Text>
         </TouchableOpacity>
@@ -126,19 +129,16 @@ export default function TransactionDetailsScreen() {
   const transaction = currentTransaction;
   const group = groups.find(g => g._id === transaction.groupId);
 
-  // Get status styling
-  const getStatusStyle = () => {
+  const getStatusTone = (): StatusTone => {
     switch (transaction.status) {
       case 'completed':
-        return { bg: 'bg-green-50 dark:bg-green-950', text: 'text-green-600' };
+        return 'success';
       case 'pending':
-        return { bg: 'bg-yellow-50 dark:bg-yellow-950', text: 'text-yellow-600' };
+        return 'warning';
       case 'failed':
-        return { bg: 'bg-red-50 dark:bg-red-950', text: 'text-red-600' };
-      case 'cancelled':
-        return { bg: 'bg-gray-50 dark:bg-gray-900', text: 'text-gray-600 dark:text-gray-300' };
+        return 'danger';
       default:
-        return { bg: 'bg-gray-50 dark:bg-gray-900', text: 'text-gray-600 dark:text-gray-300' };
+        return 'neutral';
     }
   };
 
@@ -200,19 +200,19 @@ export default function TransactionDetailsScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-gray-50 dark:bg-gray-900"
+      className="flex-1 bg-gray-50 dark:bg-gray-950"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="p-4">
         {/* Header Card */}
-        <View className="bg-white dark:bg-gray-800 rounded-xl p-6 mb-4">
-          <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center">
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-5 mb-4">
+          <View className="flex-row items-start justify-between mb-4">
+            <View className="flex-row items-center flex-1 mr-3">
               <View className="w-10 mr-3 items-center">
-                <Icon name={getTypeIcon()} size={24} color="#0284c7" />
+                <Icon name={getTypeIcon()} size={22} color={colors.inkMuted} />
               </View>
-              <View>
-                <Text className="text-gray-800 dark:text-gray-100 text-xl font-bold">
+              <View className="flex-1">
+                <Text className="text-gray-900 dark:text-gray-100 text-xl font-semibold">
                   {getTypeLabel()}
                 </Text>
                 {group && (
@@ -220,22 +220,15 @@ export default function TransactionDetailsScreen() {
                 )}
               </View>
             </View>
-            {(() => {
-              const statusStyle = getStatusStyle();
-              return (
-                <View className={`px-3 py-1 rounded-full ${statusStyle.bg}`}>
-                  <Text className={`font-semibold text-sm ${statusStyle.text}`}>
-                    {getStatusLabel()}
-                  </Text>
-                </View>
-              );
-            })()}
+            <StatusText tone={getStatusTone()} label={getStatusLabel()} />
           </View>
 
-          <View className="border-t border-gray-200 dark:border-gray-600 pt-4">
+          <View className="border-t border-gray-200 dark:border-gray-700 pt-4">
             <Text
-              className={`text-3xl font-bold ${
-                transaction.type === 'contribution' ? 'text-green-600' : 'text-red-600'
+              className={`text-3xl font-semibold tabular-nums ${
+                transaction.type === 'contribution'
+                  ? 'text-gray-900 dark:text-gray-50'
+                  : 'text-danger dark:text-danger-dark'
               }`}
             >
               {transaction.type === 'contribution' ? '+' : '-'}
@@ -245,21 +238,23 @@ export default function TransactionDetailsScreen() {
         </View>
 
         {/* Details Card */}
-        <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
-          <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-4">Détails</Text>
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
+          <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+            Détails
+          </Text>
 
           {/* Description */}
           {transaction.description && (
             <View className="mb-4">
               <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Description</Text>
-              <Text className="text-gray-800 dark:text-gray-100">{transaction.description}</Text>
+              <Text className="text-gray-900 dark:text-gray-100">{transaction.description}</Text>
             </View>
           )}
 
           {/* Initiated By */}
           <View className="mb-4">
             <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Auteur</Text>
-            <Text className="text-gray-800 dark:text-gray-100">
+            <Text className="text-gray-900 dark:text-gray-100">
               {transaction.initiatedBy.fullName}
             </Text>
           </View>
@@ -270,7 +265,7 @@ export default function TransactionDetailsScreen() {
               <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">
                 Mode de paiement
               </Text>
-              <Text className="text-gray-800 dark:text-gray-100">
+              <Text className="text-gray-900 dark:text-gray-100">
                 {getPaymentMethodLabel(transaction.paymentMethod.type)}
                 {transaction.paymentMethod.provider
                   ? ` · ${getOperatorLabel(transaction.paymentMethod.provider)}`
@@ -287,15 +282,15 @@ export default function TransactionDetailsScreen() {
           {/* Dates */}
           <View className="mb-4">
             <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Date</Text>
-            <Text className="text-gray-800 dark:text-gray-100">
+            <Text className="text-gray-900 dark:text-gray-100">
               {formatDate(transaction.createdAt)}
             </Text>
           </View>
         </View>
 
         {transaction.validatedAt && (
-          <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
-            <Text className="text-gray-800 dark:text-gray-100">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
+            <Text className="text-gray-900 dark:text-gray-100">
               Validée le {new Date(transaction.validatedAt).toLocaleString('fr-FR')}
               {transaction.validatedBy &&
               typeof transaction.validatedBy === 'object' &&
@@ -308,14 +303,14 @@ export default function TransactionDetailsScreen() {
 
         {/* Attachments */}
         {transaction.attachments && transaction.attachments.length > 0 && (
-          <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
-            <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-3">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
+            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3">
               Justificatifs
             </Text>
             {transaction.attachments.map((attachment, index) => (
               <TouchableOpacity
                 key={index}
-                className="flex-row items-center p-3 bg-gray-50 dark:bg-gray-900 rounded-lg mb-2"
+                className="flex-row items-center p-3 bg-gray-50 dark:bg-gray-950 rounded-control mb-2"
                 onPress={() => openAttachment(attachment.url)}
                 disabled={!attachment.url}
                 accessibilityRole="button"
@@ -327,18 +322,18 @@ export default function TransactionDetailsScreen() {
                   <Icon
                     name={attachment.type === 'image' ? 'image' : 'file-text-o'}
                     size={20}
-                    color="#6b7280"
+                    color={colors.inkMuted}
                   />
                 )}
                 <View className="flex-1">
-                  <Text className="text-gray-800 dark:text-gray-100 font-medium">
+                  <Text className="text-gray-900 dark:text-gray-100 font-medium">
                     {attachment.name}
                   </Text>
                   <Text className="text-gray-600 dark:text-gray-300 text-sm">
                     {attachment.filename}
                   </Text>
                 </View>
-                {attachment.url && <Icon name="external-link" size={14} color="#0284c7" />}
+                {attachment.url && <Icon name="external-link" size={14} color={colors.accent} />}
               </TouchableOpacity>
             ))}
           </View>
@@ -346,24 +341,29 @@ export default function TransactionDetailsScreen() {
 
         {/* Actions */}
         {(canVerify || canCancel) && (
-          <View className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
             {canVerify && (
               <TouchableOpacity
                 onPress={handleVerify}
-                className="bg-green-600 py-3 rounded-lg mb-3"
+                className="bg-primary-600 active:bg-primary-700 py-3 rounded-control mb-3"
               >
                 <View className="flex-row items-center justify-center">
-                  <Icon name="check" size={16} color="#ffffff" />
+                  <Icon name="check" size={16} color={colors.onAccent} />
                   <Text className="text-white font-semibold ml-2">Confirmer la réception</Text>
                 </View>
               </TouchableOpacity>
             )}
 
             {canCancel && (
-              <TouchableOpacity onPress={handleCancel} className="bg-red-600 py-3 rounded-lg">
+              <TouchableOpacity
+                onPress={handleCancel}
+                className="py-3 rounded-control border border-gray-200 dark:border-gray-700 active:bg-gray-50"
+              >
                 <View className="flex-row items-center justify-center">
-                  <Icon name="times" size={16} color="#ffffff" />
-                  <Text className="text-white font-semibold ml-2">Annuler la transaction</Text>
+                  <Icon name="times" size={16} color={colors.inkMuted} />
+                  <Text className="text-gray-600 dark:text-gray-300 font-semibold ml-2">
+                    Annuler la transaction
+                  </Text>
                 </View>
               </TouchableOpacity>
             )}

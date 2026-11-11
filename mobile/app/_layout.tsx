@@ -52,7 +52,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   bannerText: {
-    color: '#ffffff',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -84,7 +83,7 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const systemColorScheme = useSystemColorScheme();
-  const { mode: themeMode, setTheme } = useThemeStore();
+  const { mode: themeMode, setTheme, colors } = useThemeStore();
   const { setColorScheme } = useNativeWindColorScheme();
   const colorScheme = themeMode === 'auto' ? systemColorScheme : themeMode;
   const router = useRouter();
@@ -94,11 +93,17 @@ function RootLayoutNav() {
   const offlineBannerStyle: ViewStyle = {
     ...styles.syncBanner,
     paddingTop: insets.top + 4,
-    backgroundColor: '#f59e0b',
+    // Charte : fond d'état faible + texte d'état (lisible, pas de jaune plein).
+    backgroundColor: colors.warningWeak,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   };
+  const bannerTextStyle = { ...styles.bannerText, color: colors.warning };
+  // Mode « auto » résolu ici : avec darkMode « class », NativeWind ne suit pas « system » sur le web,
+  // et les classes dark: divergeaient des couleurs du thème (themeStore).
   useEffect(() => {
-    setColorScheme(themeMode === 'auto' ? 'system' : themeMode);
-  }, [setColorScheme, themeMode]);
+    setColorScheme(themeMode === 'auto' ? systemColorScheme : themeMode);
+  }, [setColorScheme, themeMode, systemColorScheme]);
 
   const notificationListener = useRef<EventSubscription | null>(null);
   const responseListener = useRef<EventSubscription | null>(null);
@@ -171,8 +176,13 @@ function RootLayoutNav() {
       <View style={styles.root}>
         {!isConnected && (
           <View style={offlineBannerStyle}>
-            <Icon name="exclamation-triangle" size={14} color="#ffffff" style={styles.bannerIcon} />
-            <Text style={styles.bannerText}>
+            <Icon
+              name="exclamation-triangle"
+              size={14}
+              color={colors.warning}
+              style={styles.bannerIcon}
+            />
+            <Text style={bannerTextStyle}>
               Mode hors-ligne — Consultation des données enregistrées ; une connexion est nécessaire
               pour modifier
             </Text>

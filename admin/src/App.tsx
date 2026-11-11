@@ -12,7 +12,7 @@ import TransactionsPage from './pages/TransactionsPage';
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isChecking } = useAuthStore();
   const location = useLocation();
-  if (isChecking) return <p role="status" className="p-8 text-gray-700">Vérification de la session...</p>;
+  if (isChecking) return <p role="status" className="p-8 text-sm text-ink-muted">Vérification de la session...</p>;
   return isAuthenticated ? children : <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
 }
 

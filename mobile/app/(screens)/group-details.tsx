@@ -10,6 +10,7 @@ import type { IconName } from '@/components/ui';
 import { getFrequencyLabel, getGroupTypeLabel } from '@/constants/labels';
 import { shareGroupInvite } from '@/utils/shareInvite';
 import TransactionItem from '@/components/TransactionItem';
+import { useThemeStore } from '@/store/themeStore';
 
 export default function GroupDetailsScreen() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function GroupDetailsScreen() {
   const { groups, isLoading, fetchGroups } = useGroupStore();
   const { transactions, fetchGroupTransactions } = useTransactionStore();
   const { user } = useAuthStore();
+  const colors = useThemeStore(state => state.colors);
 
   // Find the current group
   const group = groups.find(g => g._id === id);
@@ -49,7 +51,7 @@ export default function GroupDetailsScreen() {
 
   if (!group) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-gray-950">
         <Text className="text-gray-600 dark:text-gray-300 text-lg">Groupe non trouvé</Text>
       </View>
     );
@@ -118,18 +120,20 @@ export default function GroupDetailsScreen() {
     : [];
 
   const renderActionList = (items: Action[]) => (
-    <View className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+    <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control overflow-hidden">
       {items.map((action, index) => (
         <TouchableOpacity
           key={action.label}
           onPress={action.onPress}
           className={`flex-row items-center px-4 py-4 ${
-            index !== items.length - 1 ? 'border-b border-gray-100 dark:border-gray-700' : ''
+            index !== items.length - 1 ? 'border-b border-gray-200 dark:border-gray-700' : ''
           }`}
         >
-          <Icon name={action.icon} size={20} color="#0284c7" />
-          <Text className="flex-1 text-gray-800 dark:text-gray-100 ml-3">{action.label}</Text>
-          <Icon name="chevron-right" size={14} color="#9ca3af" />
+          <View className="w-6 items-center">
+            <Icon name={action.icon} size={18} color={colors.inkMuted} />
+          </View>
+          <Text className="flex-1 text-gray-900 dark:text-gray-100 ml-3">{action.label}</Text>
+          <Icon name="chevron-right" size={14} color={colors.inkSubtle} />
         </TouchableOpacity>
       ))}
     </View>
@@ -137,36 +141,38 @@ export default function GroupDetailsScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-gray-50 dark:bg-gray-900"
+      className="flex-1 bg-gray-50 dark:bg-gray-950"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View className="bg-primary-600 p-6">
-        <Text className="text-white text-2xl font-bold mb-2">{group.name}</Text>
-        <Text className="text-white text-sm opacity-90">
+      <View className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-6">
+        <Text className="text-gray-900 dark:text-gray-100 text-2xl font-semibold mb-2">
+          {group.name}
+        </Text>
+        <Text className="text-gray-600 dark:text-gray-300 text-sm tabular-nums">
           {getGroupTypeLabel(group.type)} • {group.members.length} membre
           {group.members.length > 1 ? 's' : ''}
         </Text>
         {group.description && (
-          <Text className="text-white text-sm opacity-80 mt-2">{group.description}</Text>
+          <Text className="text-gray-600 dark:text-gray-300 text-sm mt-2">{group.description}</Text>
         )}
       </View>
 
       {/* Balance */}
-      <View className="mx-6 mt-[-20px] bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg">
+      <View className="mx-6 mt-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-6">
         <Text className="text-gray-600 dark:text-gray-300 text-sm mb-2">Solde du groupe</Text>
-        <Text className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-4">
+        <Text className="text-3xl font-semibold text-gray-900 dark:text-gray-100 mb-4 tabular-nums">
           {group.balance.toLocaleString()} {group.currency}
         </Text>
         <View className="flex-row justify-between">
           <View>
             <Text className="text-gray-600 dark:text-gray-300 text-xs mb-1">Total cotisations</Text>
-            <Text className="text-green-600 font-bold">
+            <Text className="text-gray-900 dark:text-gray-100 font-semibold tabular-nums">
               {totalContributions.toLocaleString()} {group.currency}
             </Text>
           </View>
           <View>
             <Text className="text-gray-600 dark:text-gray-300 text-xs mb-1">Total dépenses</Text>
-            <Text className="text-red-600 font-bold">
+            <Text className="text-gray-900 dark:text-gray-100 font-semibold tabular-nums">
               {totalExpenses.toLocaleString()} {group.currency}
             </Text>
           </View>
@@ -184,23 +190,23 @@ export default function GroupDetailsScreen() {
 
       {/* Group Info */}
       <View className="px-6 mt-6">
-        <View className="bg-white dark:bg-gray-800 rounded-xl p-4">
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4">
           <View className="flex-row justify-between mb-3">
             <Text className="text-gray-600 dark:text-gray-300">Cotisation</Text>
-            <Text className="text-gray-800 dark:text-gray-100 font-medium">
+            <Text className="text-gray-900 dark:text-gray-100 font-medium tabular-nums">
               {group.contributionAmount.toLocaleString()} {group.currency}
             </Text>
           </View>
           <View className="flex-row justify-between mb-3">
             <Text className="text-gray-600 dark:text-gray-300">Fréquence</Text>
-            <Text className="text-gray-800 dark:text-gray-100 font-medium">
+            <Text className="text-gray-900 dark:text-gray-100 font-medium">
               {getFrequencyLabel(group.contributionSettings?.frequency ?? group.frequency)}
             </Text>
           </View>
           {group.nextContributionDate && (
             <View className="flex-row justify-between">
               <Text className="text-gray-600 dark:text-gray-300">Prochaine cotisation</Text>
-              <Text className="text-gray-800 dark:text-gray-100 font-medium">
+              <Text className="text-gray-900 dark:text-gray-100 font-medium tabular-nums">
                 {new Date(group.nextContributionDate).toLocaleDateString('fr-FR')}
               </Text>
             </View>
@@ -213,7 +219,7 @@ export default function GroupDetailsScreen() {
 
       {adminActions.length > 0 && (
         <View className="px-6 mt-6">
-          <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-4">
+          <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
             Administration
           </Text>
           {renderActionList(adminActions)}
@@ -222,17 +228,17 @@ export default function GroupDetailsScreen() {
 
       {/* Recent Activity */}
       <View className="px-6 mt-6 mb-6">
-        <Text className="text-gray-800 dark:text-gray-100 text-lg font-bold mb-4">
+        <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
           Activité récente
         </Text>
         {recentTransactions.length > 0 ? (
-          <View className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control overflow-hidden">
             {recentTransactions.map(transaction => (
               <TransactionItem key={transaction._id} transaction={transaction} />
             ))}
             {scopedTransactions.length > 5 && (
               <TouchableOpacity
-                className="px-4 py-3 border-t border-gray-100 dark:border-gray-700"
+                className="px-4 py-3 border-t border-gray-200 dark:border-gray-700"
                 onPress={() =>
                   router.push({
                     pathname: '/(screens)/transactions',
@@ -240,14 +246,14 @@ export default function GroupDetailsScreen() {
                   })
                 }
               >
-                <Text className="text-primary-600 text-center font-medium">
+                <Text className="text-primary-600 dark:text-primary-400 text-center font-medium">
                   Voir toutes les transactions
                 </Text>
               </TouchableOpacity>
             )}
           </View>
         ) : (
-          <View className="bg-white dark:bg-gray-800 rounded-xl p-6">
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-6">
             <Text className="text-gray-600 dark:text-gray-300 text-center">
               Aucune activité récente
             </Text>

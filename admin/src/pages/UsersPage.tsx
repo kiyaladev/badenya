@@ -1,6 +1,9 @@
 import { ErrorMessage } from '../components/Feedback';
 import Pagination from '../components/Pagination';
 import { roleLabels } from '../utils/labels';
+import { ui } from '../utils/ui';
+import StatusText from '../components/StatusText';
+import { SearchIcon } from '../components/Icons';
 import { useEffect, useState, useCallback } from 'react';
 
 import adminService, { type User } from '../services/adminService';
@@ -51,7 +54,8 @@ export default function UsersPage() {
   return (
     <AdminLayout subtitle="Gestion des utilisateurs">
         {/* Search Bar */}
-        <div className="mb-6">
+        <div className="relative mb-4 max-w-md">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
           <input
             type="text"
             placeholder="Rechercher par nom, email..."
@@ -60,92 +64,78 @@ export default function UsersPage() {
             onChange={(e) => {
               setSearchQuery(e.target.value);
             }}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={`${ui.field} pl-9`}
           />
         </div>
 
         {error && <ErrorMessage message={error} />}
 
         {/* Users Table */}
-        <div tabIndex={0} role="region" aria-label="Tableau des utilisateurs" className="bg-white rounded-lg shadow overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Utilisateur
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Rôle
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Statut
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Actions
-                </th>
+        <div tabIndex={0} role="region" aria-label="Tableau des utilisateurs" className={ui.tableWrap}>
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={ui.th}>Utilisateur</th>
+                <th className={ui.th}>Rôle</th>
+                <th className={ui.th}>Statut</th>
+                <th className={ui.th}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="divide-y divide-border">
               {loading ? (
-                <tr>
-                  <td colSpan={4} className="px-6 py-4 text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                  </td>
-                </tr>
+                Array.from({ length: 5 }, (_, row) => (
+                  <tr key={row} aria-hidden="true">
+                    {Array.from({ length: 4 }, (_, cell) => (
+                      <td key={cell} className={ui.td}><div className="h-3.5 w-full max-w-36 animate-pulse rounded bg-canvas" /></td>
+                    ))}
+                  </tr>
+                ))
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-4 text-center text-gray-600">
+                  <td colSpan={4} className="px-4 py-10 text-center text-sm text-ink-muted">
                     Aucun utilisateur trouvé
                   </td>
                 </tr>
               ) : (
                 users.map((user) => (
-                  <tr key={user._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
-                          <span className="text-blue-600 font-medium">
-                            {user.fullName?.[0] || 'U'}
-                          </span>
+                  <tr key={user._id} className="hover:bg-canvas">
+                    <td className={`${ui.td} whitespace-nowrap`}>
+                      <div className="flex items-start gap-3">
+                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-sm font-medium text-ink-muted">
+                          {user.fullName?.[0] || 'U'}
                         </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">
+                        <div className="min-w-0">
+                          <div className="font-medium text-ink">
                             {user.fullName}
                           </div>
-                          <div className="text-sm text-gray-600">{user.email}</div>
-                          {user.phone && <div className="text-sm text-gray-600">{user.phone}</div>}
-                          <div className="text-sm text-gray-600">
+                          <div className="text-ink-muted">{user.email}</div>
+                          {user.phone && <div className="tabular text-ink-muted">{user.phone}</div>}
+                          <div className="text-xs text-ink-subtle">
                             Inscrit le {new Date(user.createdAt).toLocaleDateString('fr-FR')}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        user.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'
-                      }`}>
+                    <td className={`${ui.td} whitespace-nowrap`}>
+                      <span className={ui.neutralBadge}>
                         {roleLabels[user.role] || user.role}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {user.isActive ? 'Actif' : 'Suspendu'}
-                      </span>
+                    <td className={`${ui.td} whitespace-nowrap`}>
+                      <StatusText tone={user.isActive ? 'success' : 'danger'}>{user.isActive ? 'Actif' : 'Suspendu'}</StatusText>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <td className={`${ui.td} whitespace-nowrap text-right`}>
                       {user.isActive ? (
                         <button
                           onClick={() => requestSuspend(user._id)}
-                          className="text-red-600 hover:text-red-900"
+                          className={ui.rowAction}
                         >
                           Suspendre
                         </button>
                       ) : (
                         <button
                           onClick={() => void activate(user._id)}
-                          className="text-green-600 hover:text-green-900"
+                          className={ui.rowAction}
                         >
                           Activer
                         </button>

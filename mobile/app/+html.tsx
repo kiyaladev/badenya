@@ -1,4 +1,5 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
+import { palette } from '@/constants/palette';
 
 // This file is web-only and used to configure the root HTML for every
 // web page during static rendering.
@@ -29,10 +30,15 @@ export default function Root({ children }: { children: React.ReactNode }) {
 
 const responsiveBackground = `
 body {
-  background-color: #fff;
+  background-color: ${palette.light.canvas};
+  font-variant-numeric: tabular-nums;
+}
+::selection {
+  background-color: ${palette.light.accentWeak};
+  color: ${palette.light.ink};
 }
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #000;
+    background-color: ${palette.dark.canvas};
   }
 }`;

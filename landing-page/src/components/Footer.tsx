@@ -1,17 +1,24 @@
 import { Link } from 'react-router-dom';
+import Logo from './Logo';
+import { APP_URL, container } from '../ui';
+
+const footLink = 'text-ink-muted transition-colors hover:text-ink';
 
 export default function Footer() {
-  return <footer className="bg-gray-900 text-gray-300">
-    <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 sm:grid-cols-3 gap-8">
-      <div><p className="font-bold text-2xl text-white mb-4">Badenya</p><p>Gérez les cotisations, décisions et dépenses de vos groupes.</p></div>
-      <div><h2 className="font-bold text-white mb-4">Produit</h2><ul className="space-y-3">
-        <li><a href="/#features">Fonctionnalités</a></li><li><a href="/#how-it-works">Comment ça marche</a></li>
-        <li><a href="https://badenya.naimba.com">Ouvrir l’application</a></li><li><Link to="/about">À propos</Link></li><li><Link to="/contact">Contact</Link></li>
+  return <footer className="border-t border-border bg-canvas text-sm">
+    <div className={`${container} grid grid-cols-1 gap-10 py-14 sm:grid-cols-[2fr_1fr_1fr]`}>
+      <div className="max-w-xs">
+        <p className="mb-3 flex items-center gap-2.5 text-base font-semibold text-ink"><Logo className="h-6 w-6" />Badenya</p>
+        <p className="text-ink-muted">Gérez les cotisations, décisions et dépenses de vos groupes.</p>
+      </div>
+      <div><h2 className="mb-4 font-medium text-ink">Produit</h2><ul className="space-y-3">
+        <li><a className={footLink} href="/#features">Fonctionnalités</a></li><li><a className={footLink} href="/#how-it-works">Comment ça marche</a></li>
+        <li><a className={footLink} href={APP_URL}>Ouvrir l’application</a></li><li><Link className={footLink} to="/about">À propos</Link></li><li><Link className={footLink} to="/contact">Contact</Link></li>
       </ul></div>
-      <div><h2 className="font-bold text-white mb-4">Informations</h2><ul className="space-y-3">
-        <li><Link to="/terms">Conditions d’utilisation</Link></li><li><Link to="/privacy">Politique de confidentialité</Link></li>
+      <div><h2 className="mb-4 font-medium text-ink">Informations</h2><ul className="space-y-3">
+        <li><Link className={footLink} to="/terms">Conditions d’utilisation</Link></li><li><Link className={footLink} to="/privacy">Politique de confidentialité</Link></li>
       </ul></div>
-      <p className="sm:col-span-3 border-t border-gray-700 pt-6 text-sm">© {new Date().getFullYear()} Badenya.</p>
+      <p className="border-t border-border pt-6 text-ink-muted sm:col-span-3">© {new Date().getFullYear()} Badenya.</p>
     </div>
   </footer>;
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { buttonPrimary, container, inputClass, labelClass } from '../ui';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -48,40 +49,43 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface text-ink">
       <Navbar />
 
-      <div className="bg-gradient-to-br from-blue-50 to-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+      <main className="bg-canvas">
+        <div className={`${container} grid gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16`}>
+          <div>
+            <h1 className="text-[2rem] leading-[1.12] font-semibold tracking-[-0.025em] sm:text-[2.5rem] lg:text-5xl">
               Contactez-nous
             </h1>
-            <p className="text-xl text-gray-600">
+            <p className="mt-5 max-w-[28rem] text-lg text-ink-muted sm:text-xl">
               Une question ? Une suggestion ? Nous sommes là pour vous aider
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto">
+          <div>
             {/* Contact Form */}
-            <div className="bg-white p-8 rounded-xl shadow-lg">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Envoyez-nous un message</h2>
-              <p className="text-gray-600 mb-6">Une question sur votre compte, vos groupes ou vos données ? N’envoyez ni mot de passe ni informations bancaires.</p>
+            <div className="rounded-md border border-border bg-surface p-6 sm:p-8">
+              <h2 className="text-xl font-semibold">Envoyez-nous un message</h2>
+              <p className="mt-2 mb-7 text-ink-muted">Une question sur votre compte, vos groupes ou vos données ? N’envoyez ni mot de passe ni informations bancaires.</p>
               {submitted ? (
-                <div className="text-center py-8">
-                  <p className="text-green-600 text-xl font-semibold mb-2">Message enregistré !</p>
-                  <p className="text-gray-600 mb-4">Votre message a été enregistré pour être traité par l’équipe.</p>
+                <div className="py-6" role="status">
+                  <p className="flex items-center gap-2 text-lg font-semibold text-success">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                    Message enregistré !
+                  </p>
+                  <p className="mt-2 mb-5 text-ink-muted">Votre message a été enregistré pour être traité par l’équipe.</p>
                   <button
                     onClick={() => setSubmitted(false)}
-                    className="text-blue-600 hover:text-blue-700 font-medium"
+                    className="font-medium text-accent underline hover:text-accent-hover"
                   >
                     Envoyer un autre message
                   </button>
                 </div>
               ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="name" className={labelClass}>
                     Nom complet
                   </label>
                   <input
@@ -93,12 +97,12 @@ export default function ContactPage() {
                     required
                     minLength={2}
                     maxLength={100}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="email" className={labelClass}>
                     Email
                   </label>
                   <input
@@ -108,12 +112,12 @@ export default function ContactPage() {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="subject" className={labelClass}>
                     Sujet
                   </label>
                   <select
@@ -123,7 +127,7 @@ export default function ContactPage() {
                     onChange={handleChange}
                     required
                     aria-label="Sélectionnez un sujet"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className={inputClass}
                   >
                     <option value="">Sélectionnez un sujet</option>
                     <option value="support">Support technique</option>
@@ -133,7 +137,7 @@ export default function ContactPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="message" className={labelClass}>
                     Message
                   </label>
                   <textarea
@@ -145,20 +149,20 @@ export default function ContactPage() {
                     minLength={10}
                     maxLength={2000}
                     rows={6}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className={inputClass}
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={`${buttonPrimary} w-full`}
                 >
                   {isSubmitting ? 'Envoi en cours…' : 'Envoyer le message'}
                 </button>
 
                 {submitError && (
-                  <p className="text-red-600 text-sm mt-2" role="alert">{submitError}</p>
+                  <p className="mt-2 text-sm text-danger" role="alert">{submitError}</p>
                 )}
               </form>
               )}
@@ -166,7 +170,7 @@ export default function ContactPage() {
 
           </div>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

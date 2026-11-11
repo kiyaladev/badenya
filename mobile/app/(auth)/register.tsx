@@ -10,23 +10,23 @@ import {
 } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Input } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
+import { useThemeStore } from '@/store/themeStore';
 
 const tw = {
   keyboard: 'flex-1',
-  scroll: 'bg-white dark:bg-gray-800',
-  headerContent: 'items-center',
-  logo: 'w-[72px] h-[72px] rounded-full bg-white/20 items-center justify-center mb-4',
-  title: 'text-white text-[28px] font-bold mb-1.5',
-  subtitle: 'text-white/85 text-[15px]',
-  formCard: 'flex-1 bg-white dark:bg-gray-800 rounded-t-[32px] -mt-8 px-6 pt-7',
+  scroll: 'bg-white dark:bg-gray-950',
+  headerContent: 'items-start',
+  logo: 'mb-6',
+  title: 'text-gray-900 dark:text-gray-100 text-2xl font-semibold mb-1',
+  subtitle: 'text-gray-600 dark:text-gray-300 text-base',
+  formCard: 'flex-1 bg-white dark:bg-gray-950 px-6 pt-2',
   button: 'mt-2 mb-5',
   loginLink: 'flex-row justify-center items-center mb-8',
-  loginPrompt: 'text-gray-500 dark:text-gray-300 text-[15px]',
-  loginText: 'text-primary-600 text-[15px] font-semibold',
+  loginPrompt: 'text-gray-600 dark:text-gray-300 text-[15px]',
+  loginText: 'text-primary-600 dark:text-primary-400 text-[15px] font-semibold py-2',
 };
 
 export default function RegisterScreen() {
@@ -49,8 +49,9 @@ export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { register, isLoading, clearError } = useAuthStore();
-  // LinearGradient is not className-aware: layout stays inline with the safe-area inset.
-  const headerStyle = { paddingTop: insets.top + 32, paddingBottom: 56, paddingHorizontal: 24 };
+  const colors = useThemeStore(state => state.colors);
+  // En-tête sobre (plus de dégradé) : seul le retrait du haut dépend de la zone sûre.
+  const headerStyle = { paddingTop: insets.top + 40, paddingBottom: 28, paddingHorizontal: 24 };
 
   const validateForm = () => {
     let valid = true;
@@ -138,21 +139,16 @@ export default function RegisterScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Header with gradient accent */}
-        <LinearGradient
-          colors={['#0284c7', '#0369a1']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={headerStyle}
-        >
+        {/* Header */}
+        <View style={headerStyle}>
           <View className={tw.headerContent}>
             <View className={tw.logo}>
-              <Icon name="user-plus" size={30} color="#ffffff" />
+              <Icon name="user-plus" size={28} color={colors.accent} />
             </View>
             <Text className={tw.title}>Créer un compte</Text>
             <Text className={tw.subtitle}>Rejoignez Badenya dès aujourd'hui</Text>
           </View>
-        </LinearGradient>
+        </View>
 
         {/* Form Card */}
         <View className={tw.formCard}>
@@ -165,7 +161,7 @@ export default function RegisterScreen() {
             }}
             placeholder="Jean Dupont"
             error={errors.fullName}
-            leftIcon={<Icon name="user" size={18} color="#9ca3af" />}
+            leftIcon={<Icon name="user" size={18} color={colors.inkMuted} />}
           />
 
           <Input
@@ -179,7 +175,7 @@ export default function RegisterScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             error={errors.email}
-            leftIcon={<Icon name="envelope" size={18} color="#9ca3af" />}
+            leftIcon={<Icon name="envelope" size={18} color={colors.inkMuted} />}
           />
 
           <Input
@@ -192,7 +188,7 @@ export default function RegisterScreen() {
             placeholder="+225 07 XX XX XX XX"
             keyboardType="phone-pad"
             error={errors.phone}
-            leftIcon={<Icon name="phone" size={18} color="#9ca3af" />}
+            leftIcon={<Icon name="phone" size={18} color={colors.inkMuted} />}
           />
 
           <Input
@@ -205,10 +201,10 @@ export default function RegisterScreen() {
             placeholder="••••••••"
             secureTextEntry={!showPassword}
             error={errors.password}
-            leftIcon={<Icon name="lock" size={20} color="#9ca3af" />}
+            leftIcon={<Icon name="lock" size={20} color={colors.inkMuted} />}
             rightIcon={
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Icon name={showPassword ? 'eye-slash' : 'eye'} size={18} color="#9ca3af" />
+                <Icon name={showPassword ? 'eye-slash' : 'eye'} size={18} color={colors.inkMuted} />
               </TouchableOpacity>
             }
           />
@@ -223,10 +219,14 @@ export default function RegisterScreen() {
             placeholder="••••••••"
             secureTextEntry={!showConfirmPassword}
             error={errors.confirmPassword}
-            leftIcon={<Icon name="lock" size={20} color="#9ca3af" />}
+            leftIcon={<Icon name="lock" size={20} color={colors.inkMuted} />}
             rightIcon={
               <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                <Icon name={showConfirmPassword ? 'eye-slash' : 'eye'} size={18} color="#9ca3af" />
+                <Icon
+                  name={showConfirmPassword ? 'eye-slash' : 'eye'}
+                  size={18}
+                  color={colors.inkMuted}
+                />
               </TouchableOpacity>
             }
           />
