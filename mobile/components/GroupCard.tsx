@@ -15,14 +15,6 @@ function GroupCard({ group }: GroupCardProps) {
   const router = useRouter();
   const colors = useThemeStore(state => state.colors);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'decimal',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
   const cardStyle: ViewStyle = {
     backgroundColor: colors.card,
     borderRadius: 6,
@@ -33,6 +25,8 @@ function GroupCard({ group }: GroupCardProps) {
   };
 
   const headerStyle = {
+    flexWrap: 'wrap' as const,
+    gap: 8,
     flexDirection: 'row' as const,
     justifyContent: 'space-between' as const,
     alignItems: 'flex-start' as const,
@@ -41,8 +35,10 @@ function GroupCard({ group }: GroupCardProps) {
   const headerContentStyle = {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    flex: 1,
-    marginRight: 12,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 185,
+    minWidth: 0,
   };
   // Icône du type en ink-muted, sans tuile colorée (charte).
   const iconContainerStyle = {
@@ -74,6 +70,8 @@ function GroupCard({ group }: GroupCardProps) {
     color: colors.inkMuted,
   };
   const statsStyle = {
+    flexWrap: 'wrap' as const,
+    gap: 8,
     flexDirection: 'row' as const,
     justifyContent: 'space-between' as const,
     alignItems: 'center' as const,
@@ -133,11 +131,11 @@ function GroupCard({ group }: GroupCardProps) {
             />
           </View>
           <View style={titleContainerStyle}>
-            <Text style={titleStyle} numberOfLines={1}>
+            <Text style={titleStyle} accessibilityRole="header">
               {group.name}
             </Text>
             {group.description && (
-              <Text style={descriptionStyle} numberOfLines={1}>
+              <Text style={descriptionStyle} numberOfLines={2}>
                 {group.description}
               </Text>
             )}
@@ -155,7 +153,8 @@ function GroupCard({ group }: GroupCardProps) {
         <View>
           <Text style={statsLabelStyle}>Solde</Text>
           <Text style={balanceStyle}>
-            {formatCurrency(group.balance)} <Text style={currencyStyle}>{group.currency}</Text>
+            {group.balance.toLocaleString('fr-FR')}{' '}
+            <Text style={currencyStyle}>{group.currency}</Text>
           </Text>
         </View>
 
@@ -169,7 +168,10 @@ function GroupCard({ group }: GroupCardProps) {
 
         <View style={contributionColumnStyle}>
           <Text style={statsLabelStyle}>Cotisation</Text>
-          <Text style={contributionValueStyle}>{formatCurrency(group.contributionAmount)}</Text>
+          <Text style={contributionValueStyle}>
+            {group.contributionAmount.toLocaleString('fr-FR')}{' '}
+            <Text style={currencyStyle}>{group.currency}</Text>
+          </Text>
         </View>
       </View>
     </TouchableOpacity>

@@ -8,6 +8,7 @@ export type ContributionFrequency = 'daily' | 'weekly' | 'monthly' | 'custom';
 export interface Group {
   _id: string;
   memberCount?: number;
+  membershipStatus?: 'active' | 'pending' | 'suspended';
   invitationCode?: string;
   stats?: { totalContributions: number; totalExpenses: number };
   name: string;
@@ -107,6 +108,7 @@ function normalizeMember(rawMember: unknown): GroupMember {
 export function normalizeGroup(rawGroup: unknown): Group {
   const raw = (rawGroup || {}) as {
     memberCount?: number;
+    membershipStatus?: Group['membershipStatus'];
     invitationCode?: string;
     stats?: Group['stats'];
     _id?: unknown;
@@ -131,6 +133,7 @@ export function normalizeGroup(rawGroup: unknown): Group {
     _id: getEntityId(raw._id),
     invitationCode: raw.invitationCode,
     memberCount: raw.memberCount,
+    membershipStatus: raw.membershipStatus,
     stats: raw.stats,
     name: String(raw.name || ''),
     description: raw.description ? String(raw.description) : undefined,

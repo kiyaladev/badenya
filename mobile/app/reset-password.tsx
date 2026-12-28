@@ -50,7 +50,9 @@ export default function ResetPassword() {
         <View className={authForm.successIcon}>
           <Icon name="check" size={40} color={colors.success} />
         </View>
-        <Text className={authForm.successTitle}>Mot de passe modifié</Text>
+        <Text accessibilityRole="header" className={authForm.successTitle}>
+          Mot de passe modifié
+        </Text>
         <Text className={authForm.successText}>Vous pouvez maintenant vous connecter.</Text>
         <Button
           title="Se connecter"
@@ -78,7 +80,9 @@ export default function ResetPassword() {
             <View className={authForm.logo}>
               <Icon name="key" size={28} color={colors.accent} />
             </View>
-            <Text className={authForm.title}>Nouveau mot de passe</Text>
+            <Text accessibilityRole="header" className={authForm.title}>
+              Nouveau mot de passe
+            </Text>
             <Text className={authForm.subtitle}>
               Choisissez un mot de passe d'au moins 8 caractères
             </Text>

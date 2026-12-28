@@ -1,3 +1,4 @@
+import { searchPattern } from "../utils/search";
 import { Request, Response } from "express";
 import { User, Transaction, Proposal } from "../models";
 import { AuthRequest } from "../middleware/auth";
@@ -15,10 +16,7 @@ export const searchUsers = async (
 
     const raw =
       typeof req.query.q === "string" ? req.query.q : String(req.query.q || "");
-    const query = raw
-      .trim()
-      .slice(0, 100)
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const query = searchPattern(raw);
 
     const users = await User.find({
       $or: [

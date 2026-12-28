@@ -1,4 +1,6 @@
+import { getErrorMessage } from '@/utils/errorHandler';
 import axios from 'axios';
+import { demoApi, isDemoEmail } from './demo';
 import SecureStore from './token-storage';
 import offlineService from './offline.service';
 
@@ -10,6 +12,18 @@ export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || FALLBACK_API_BAS
   /\/$/,
   ''
 );
+
+const demoKey = 'badenya_demo';
+function sessionApi() {
+  return demoApi && window.sessionStorage.getItem(demoKey) === '1' ? demoApi : API_BASE_URL;
+}
+
+export function setSessionApi(email?: string) {
+  if (!demoApi) return;
+  if (isDemoEmail(email)) window.sessionStorage.setItem(demoKey, '1');
+  else window.sessionStorage.removeItem(demoKey);
+  api.defaults.baseURL = sessionApi();
+}
 
 const API_TIMEOUT = Number(process.env.EXPO_PUBLIC_API_TIMEOUT || 30000);
 
@@ -76,7 +90,7 @@ async function refreshAccessToken(): Promise<string | null> {
   if (!refreshToken) return null;
 
   try {
-    const response = await axios.post(`${API_BASE_URL}/auth/refresh-token`, {
+    const response = await axios.post(`${sessionApi()}/auth/refresh-token`, {
       refreshToken,
     });
     assertCurrent();
@@ -108,7 +122,7 @@ async function refreshAccessToken(): Promise<string | null> {
 
 // Create axios instance
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: sessionApi(),
   timeout: API_TIMEOUT,
   headers: {
     'Content-Type': 'application/json',
@@ -177,6 +191,7 @@ api.interceptors.response.use(
     // Cache successful GET responses
     if (
       response.config.method === 'get' &&
+      response.config.responseType !== 'blob' &&
       response.config.url &&
       !/^\/uploads\/[^/]+\/access$/.test(response.config.url)
     ) {
@@ -211,6 +226,7 @@ api.interceptors.response.use(
       // If GET request fails and we're offline, try cache
       if (
         method === 'GET' &&
+        originalRequest.responseType !== 'blob' &&
         originalRequest.url &&
         !/^\/uploads\/[^/]+\/access$/.test(originalRequest.url)
       ) {
@@ -255,6 +271,8 @@ api.interceptors.response.use(
       }
     }
 
+    if (error.response?.status === 401 || error.response?.status === 403)
+      error.message = getErrorMessage(error);
     return Promise.reject(error);
   }
 );

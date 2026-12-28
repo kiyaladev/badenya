@@ -1,45 +1,26 @@
-/**
- * Utility function to extract error message from various error types
- *
- * @param error - The error object (can be any type)
- * @param defaultMessage - Default message if error message cannot be extracted
- * @returns Extracted error message string
- */
+import { getErrorStatus } from './apiResponse';
+
 export function getErrorMessage(
   error: unknown,
   defaultMessage = 'Une erreur est survenue'
 ): string {
-  // Check if it's an axios error with response data
-  if (
-    error &&
-    typeof error === 'object' &&
-    'response' in error &&
-    error.response &&
-    typeof error.response === 'object' &&
-    'data' in error.response &&
-    error.response.data &&
-    typeof error.response.data === 'object' &&
-    'message' in error.response.data &&
-    typeof error.response.data.message === 'string'
-  ) {
-    return error.response.data.message;
+  const request = error as {
+    config?: { url?: string };
+    response?: { data?: { message?: unknown } };
+    message?: unknown;
+  } | null;
+  const status = getErrorStatus(error);
+  const message = request?.response?.data?.message ?? request?.message;
+  const technical =
+    typeof message !== 'string' ||
+    !message ||
+    /request failed with status code|\b(?:401|403)\b/i.test(message);
+  if (status === 401) {
+    return request?.config?.url?.endsWith('/auth/login')
+      ? 'Adresse e-mail ou mot de passe incorrect.'
+      : 'Votre session a expiré. Veuillez vous reconnecter.';
   }
-
-  // Check if it's an Error instance
-  if (error instanceof Error) {
-    return error.message || defaultMessage;
-  }
-
-  // Check if it's an object with a message property
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message || defaultMessage;
-  }
-
-  // Return default message
-  return defaultMessage;
+  if (status === 403 && (technical || /unauthori[sz]ed|forbidden/i.test(String(message))))
+    return 'Votre compte ne permet pas cette action.';
+  return technical ? defaultMessage : message;
 }

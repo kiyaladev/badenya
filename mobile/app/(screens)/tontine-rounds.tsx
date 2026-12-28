@@ -1,3 +1,5 @@
+import { formatMoney } from '@/utils/format';
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { Alert } from '@/services/dialog.service';
 import { getErrorMessage } from '@/utils/errorHandler';
 import {
@@ -21,6 +23,7 @@ import { useThemeStore } from '@/store/themeStore';
 export default function TontineRoundsScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { groups, fetchGroupById } = useGroupStore();
+  const readOnly = useReadOnlyDemo();
   const { user } = useAuthStore();
   const colors = useThemeStore(state => state.colors);
 
@@ -39,7 +42,7 @@ export default function TontineRoundsScreen() {
   const userMember = currentUserId
     ? group?.members.find(m => m.userId === currentUserId)
     : undefined;
-  const isAdmin = userMember?.role === 'admin' || userMember?.role === 'treasurer';
+  const isAdmin = !readOnly && (userMember?.role === 'admin' || userMember?.role === 'treasurer');
 
   const loadSchedule = useCallback(async () => {
     if (!groupId) return;
@@ -142,7 +145,7 @@ export default function TontineRoundsScreen() {
     const message =
       `*Badenya — Ordre des tours de la Tontine : ${group.name}*\n\n` +
       `Cycle : ${schedule.cycleNumber}\n` +
-      `Montant de la cagnotte par tour : ${schedule.potAmount.toLocaleString()} ${group.currency}\n` +
+      `Montant de la cagnotte par tour : ${schedule.potAmount.toLocaleString('fr-FR')} ${group.currency}\n` +
       `Fréquence : ${getFrequencyLabel(group.contributionSettings?.frequency ?? group.frequency)}\n\n` +
       `Calendrier des tours :\n${roundsText}\n\n` +
       `Géré en toute transparence sur l'application Badenya.`;
@@ -165,45 +168,52 @@ export default function TontineRoundsScreen() {
     return (
       <View className="flex-1 justify-center items-center p-6 bg-gray-50 dark:bg-gray-950">
         <Icon name="refresh" size={40} color={colors.inkMuted} />
-        <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-4 mb-2">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-4 mb-2"
+        >
           Aucun calendrier trouvé
         </Text>
-        <Text className="text-gray-600 dark:text-gray-300 text-center mb-6">
-          Vous pouvez initialiser le calendrier de rotation pour ce groupe.
-        </Text>
-        {group?.frequency === 'custom' && (
-          <TextInput
-            accessibilityLabel="Intervalle en jours"
-            placeholder="Intervalle personnalisé en jours"
-            keyboardType="number-pad"
-            value={customIntervalDays}
-            onChangeText={setCustomIntervalDays}
-            placeholderTextColor={colors.placeholder}
-            className="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-control p-3 mb-4"
-          />
+        {isAdmin && (
+          <>
+            <Text className="text-gray-600 dark:text-gray-300 text-center mb-6">
+              Vous pouvez initialiser le calendrier de rotation pour ce groupe.
+            </Text>
+            {group?.frequency === 'custom' && (
+              <TextInput
+                accessibilityLabel="Intervalle en jours"
+                placeholder="Intervalle personnalisé en jours"
+                keyboardType="number-pad"
+                value={customIntervalDays}
+                onChangeText={setCustomIntervalDays}
+                placeholderTextColor={colors.placeholder}
+                className="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-control p-3 mb-4"
+              />
+            )}
+            <Button
+              disabled={!isAdmin || updating}
+              onPress={async () => {
+                if (!group || !isAdmin) return;
+                setUpdating(true);
+                try {
+                  await tontineService.saveTontineSchedule(
+                    tontineService.generateDefaultSchedule(
+                      group,
+                      group.frequency === 'custom' ? Number(customIntervalDays) : undefined
+                    )
+                  );
+                  await loadSchedule();
+                } catch (error) {
+                  Alert.alert('Calendrier non créé', getErrorMessage(error));
+                } finally {
+                  setUpdating(false);
+                }
+              }}
+            >
+              Initialiser le tour de rôle
+            </Button>
+          </>
         )}
-        <Button
-          disabled={!isAdmin || updating}
-          onPress={async () => {
-            if (!group || !isAdmin) return;
-            setUpdating(true);
-            try {
-              await tontineService.saveTontineSchedule(
-                tontineService.generateDefaultSchedule(
-                  group,
-                  group.frequency === 'custom' ? Number(customIntervalDays) : undefined
-                )
-              );
-              await loadSchedule();
-            } catch (error) {
-              Alert.alert('Calendrier non créé', getErrorMessage(error));
-            } finally {
-              setUpdating(false);
-            }
-          }}
-        >
-          Initialiser le tour de rôle
-        </Button>
       </View>
     );
   }
@@ -236,7 +246,7 @@ export default function TontineRoundsScreen() {
           <View>
             <Text className="text-gray-600 dark:text-gray-400 text-xs">Cagnotte par tour</Text>
             <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold tabular-nums">
-              {schedule.potAmount.toLocaleString()} {group.currency}
+              {formatMoney(schedule.potAmount, group.currency)}
             </Text>
           </View>
           <View>
@@ -284,7 +294,7 @@ export default function TontineRoundsScreen() {
             </View>
             <View className="items-end">
               <Text className="text-gray-900 dark:text-gray-100 font-semibold text-base tabular-nums">
-                +{currentRound.potAmount.toLocaleString()} {group.currency}
+                +{formatMoney(currentRound.potAmount, group.currency)}
               </Text>
             </View>
           </View>
@@ -336,7 +346,10 @@ export default function TontineRoundsScreen() {
       )}
       {/* Full Rotation List */}
       <View className="px-6 mt-6 mb-8">
-        <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+        >
           Ordre complet des tours
         </Text>
 
@@ -387,7 +400,7 @@ export default function TontineRoundsScreen() {
                     </Text>
                     <Text className="text-xs text-gray-600 dark:text-gray-400 tabular-nums">
                       {new Date(round.payoutDate).toLocaleDateString('fr-FR')} •{' '}
-                      {round.potAmount.toLocaleString()} {group.currency}
+                      {formatMoney(round.potAmount, group.currency)}
                     </Text>
                   </View>
                 </View>
@@ -440,7 +453,10 @@ export default function TontineRoundsScreen() {
         </View>
       </View>
       <View className="px-6 py-4">
-        <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+        <Text
+          accessibilityRole="header"
+          className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3"
+        >
           Cycles précédents
         </Text>
         {history.length === 0 && (
@@ -460,7 +476,7 @@ export default function TontineRoundsScreen() {
                 className="text-gray-600 dark:text-gray-300 mt-2 tabular-nums"
               >
                 Tour {round.roundNumber} — {round.beneficiaryName} :{' '}
-                {round.potAmount.toLocaleString()} {group.currency}
+                {formatMoney(round.potAmount, group.currency)}
                 {round.paidAt
                   ? ` — versé le ${new Date(round.paidAt).toLocaleDateString('fr-FR')}`
                   : ''}

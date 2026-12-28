@@ -1,6 +1,6 @@
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, Switch, Keyboard } from 'react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useGroupStore } from '@/store/groupStore';
 import { useAuthStore } from '@/store/authStore';
@@ -61,6 +61,7 @@ export default function GroupForm(props: GroupFormProps) {
   const colors = useThemeStore(state => state.colors);
   const group = groupId ? groups.find(g => g._id === groupId) : undefined;
 
+  const loadedGroup = useRef(group?._id);
   const [form, setForm] = useState<FormState>(() => fromGroup(group));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isArchiving, setIsArchiving] = useState(false);
@@ -73,10 +74,14 @@ export default function GroupForm(props: GroupFormProps) {
   useEffect(() => {
     if (!isEdit) return;
     if (group) {
-      setForm(fromGroup(group));
+      // A store refresh or a failed save must not overwrite edits in progress.
+      if (loadedGroup.current !== group._id) {
+        setForm(fromGroup(group));
+        loadedGroup.current = group._id;
+      }
       const currentUserId = user?._id || user?.id;
       const member = group.members.find(m => m.userId === currentUserId);
-      if (member && member.role !== 'admin') {
+      if (currentUserId && member?.role !== 'admin') {
         Alert.alert('Accès refusé', 'Seuls les administrateurs peuvent modifier le groupe', [
           { text: 'OK', onPress: () => router.back() },
         ]);
@@ -199,6 +204,9 @@ export default function GroupForm(props: GroupFormProps) {
   if (isEdit && !group) {
     return isLoading ? <Loading /> : null;
   }
+
+  if (group && !group.members.some(m => m.userId === (user?._id || user?.id) && m.role === 'admin'))
+    return null;
 
   const chipClass = (active: boolean) =>
     `px-4 py-2 mr-2 mb-2 rounded-control border ${

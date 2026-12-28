@@ -1,3 +1,5 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
+import { searchKey, formatMoney } from '@/utils/format';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, TextInput } from 'react-native';
 import { useState, useEffect } from 'react';
@@ -17,6 +19,7 @@ interface PublicCommunityGroup {
   type: GroupType;
   description: string;
   membersCount: number;
+  membershipStatus?: Group['membershipStatus'];
   contributionAmount: number;
   currency: string;
   frequency: Group['frequency'];
@@ -47,15 +50,16 @@ export default function GroupsScreen() {
   const [inviteCode, setInviteCode] = useState('');
   const [joinedGroupIds, setJoinedGroupIds] = useState<Set<string>>(new Set());
 
+  const readOnly = useReadOnlyDemo();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useThemeStore(state => state.colors);
 
   const { groups, isLoading, fetchGroups } = useGroupStore();
 
-  useEffect(() => {
-    fetchGroups();
-    groupService
+  const discover = () => {
+    setDiscoveryError(null);
+    return groupService
       .discover()
       .then(groups =>
         setPublicGroups(
@@ -64,6 +68,7 @@ export default function GroupsScreen() {
             name: group.name,
             type: group.type,
             description: group.description || '',
+            membershipStatus: group.membershipStatus,
             membersCount: group.memberCount ?? group.members.length,
             contributionAmount: group.contributionAmount,
             currency: group.currency,
@@ -72,11 +77,17 @@ export default function GroupsScreen() {
         )
       )
       .catch(error => setDiscoveryError(getErrorMessage(error, 'Découverte indisponible')));
+  };
+
+  useEffect(() => {
+    void fetchGroups();
+    void discover();
   }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchGroups();
+    await Promise.all([fetchGroups(), discover()]);
+    setJoinedGroupIds(new Set());
     setRefreshing(false);
   };
 
@@ -91,6 +102,7 @@ export default function GroupsScreen() {
           : 'Un administrateur doit approuver votre demande.'
       );
       setInviteCode('');
+      setJoinedGroupIds(previous => new Set(previous).add(result.groupId));
       await fetchGroups();
     } catch (error) {
       Alert.alert('Adhésion impossible', getErrorMessage(error));
@@ -98,6 +110,13 @@ export default function GroupsScreen() {
   };
 
   const handleRequestJoinPublicGroup = async (group: PublicCommunityGroup) => {
+    if (
+      readOnly ||
+      group.membershipStatus ||
+      groups.some(g => g._id === group.id) ||
+      joinedGroupIds.has(group.id)
+    )
+      return;
     try {
       const result = await groupService.join(group.id);
       setJoinedGroupIds(previous => new Set(previous).add(group.id));
@@ -113,16 +132,16 @@ export default function GroupsScreen() {
     }
   };
 
+  const query = searchKey(searchQuery);
   const filteredGroups = groups.filter(group => {
-    const matchesSearch = group.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch =
+      searchKey(group.name).includes(query) || searchKey(group.description ?? '').includes(query);
     const matchesFilter = matchesGroupFilter(group.type, selectedFilter);
     return matchesSearch && matchesFilter;
   });
 
-  const query = searchQuery.toLowerCase();
   const filteredPublicGroups = publicGroups.filter(
-    group =>
-      group.name.toLowerCase().includes(query) || group.description.toLowerCase().includes(query)
+    group => searchKey(group.name).includes(query) || searchKey(group.description).includes(query)
   );
 
   return (
@@ -132,21 +151,26 @@ export default function GroupsScreen() {
         className="bg-white dark:bg-gray-800 px-6 pb-2 border-b border-gray-200 dark:border-gray-700"
         style={{ paddingTop: insets.top + 16 }}
       >
-        <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+        <View className="flex-row flex-wrap gap-2 items-center justify-between mb-3">
+          <Text
+            accessibilityRole="header"
+            className="text-2xl font-semibold text-gray-900 dark:text-gray-100"
+          >
             Mes groupes
           </Text>
-          <TouchableOpacity
-            onPress={() => router.push('/(screens)/create-group')}
-            accessibilityRole="button"
-            accessibilityLabel="Créer un groupe"
-            className="flex-row items-center px-3 py-2 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
-          >
-            <Icon name="plus" size={14} color={colors.inkMuted} />
-            <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm ml-1.5">
-              Créer
-            </Text>
-          </TouchableOpacity>
+          {!readOnly && (
+            <TouchableOpacity
+              onPress={() => router.push('/(screens)/create-group')}
+              accessibilityRole="button"
+              accessibilityLabel="Créer un groupe"
+              className="flex-row items-center px-3 py-2 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
+            >
+              <Icon name="plus" size={14} color={colors.inkMuted} />
+              <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm ml-1.5">
+                Créer
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Top Segmented Tabs */}
@@ -210,13 +234,13 @@ export default function GroupsScreen() {
           <>
             {/* Group Categories */}
             <View className="px-6 mt-4">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View className="flex-row flex-wrap gap-2">
                 {GROUP_FILTERS.map(filter => {
                   const active = selectedFilter === filter.value;
                   return (
                     <TouchableOpacity
                       key={filter.value}
-                      className={`px-4 py-2 rounded-control border mr-2 ${active ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'}`}
+                      className={`px-3 py-3 rounded-control border ${active ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'}`}
                       onPress={() => setSelectedFilter(filter.value)}
                     >
                       <Text
@@ -227,7 +251,7 @@ export default function GroupsScreen() {
                     </TouchableOpacity>
                   );
                 })}
-              </ScrollView>
+              </View>
             </View>
 
             {/* Groups List */}
@@ -238,7 +262,10 @@ export default function GroupsScreen() {
                 /* Empty State */
                 <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
                   <Icon name="users" size={40} color={colors.inkMuted} />
-                  <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
+                  <Text
+                    accessibilityRole="header"
+                    className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2"
+                  >
                     {searchQuery ? 'Aucun groupe trouvé' : 'Aucun groupe'}
                   </Text>
                   <Text className="text-gray-600 dark:text-gray-300 text-sm text-center mb-6">
@@ -246,7 +273,7 @@ export default function GroupsScreen() {
                       ? 'Essayez une autre recherche'
                       : "Commencez par créer votre premier groupe d'épargne ou explorez la communauté"}
                   </Text>
-                  {!searchQuery && (
+                  {!searchQuery && !readOnly && (
                     <TouchableOpacity
                       className="bg-primary-600 px-6 py-3 rounded-control flex-row items-center"
                       onPress={() => router.push('/(screens)/create-group')}
@@ -267,38 +294,43 @@ export default function GroupsScreen() {
         ) : (
           /* Discover & Join Screen */
           <View className="px-6 mt-4 mb-8">
-            {/* Join by Invitation Code */}
-            <View className="bg-white dark:bg-gray-800 p-5 rounded-control border border-gray-200 dark:border-gray-700 mb-6">
-              <View className="flex-row items-center mb-2">
-                <Icon name="key" size={14} color={colors.inkMuted} style={searchIconStyle} />
-                <Text className="text-gray-900 dark:text-gray-100 font-semibold text-base">
-                  Rejoindre avec un code
+            {!readOnly && (
+              <View className="bg-white dark:bg-gray-800 p-5 rounded-control border border-gray-200 dark:border-gray-700 mb-6">
+                <View className="flex-row items-center mb-2">
+                  <Icon name="key" size={14} color={colors.inkMuted} style={searchIconStyle} />
+                  <Text className="text-gray-900 dark:text-gray-100 font-semibold text-base">
+                    Rejoindre avec un code
+                  </Text>
+                </View>
+                <Text className="text-gray-600 dark:text-gray-300 text-xs mb-3">
+                  Vous avez reçu un code d'invitation d'un proche ou d'un collègue ?
                 </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  <TextInput
+                    accessibilityLabel="Code d’invitation"
+                    value={inviteCode}
+                    onChangeText={setInviteCode}
+                    placeholder="Ex: 8F2A9C"
+                    placeholderTextColor={colors.placeholder}
+                    autoCapitalize="characters"
+                    className="grow shrink basis-36 min-w-0 bg-white dark:bg-gray-800 px-3 py-2.5 rounded-control text-sm font-semibold uppercase text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700"
+                  />
+                  <TouchableOpacity
+                    onPress={handleJoinByCode}
+                    accessibilityRole="button"
+                    className="bg-primary-600 grow px-4 py-3 rounded-control items-center justify-center"
+                  >
+                    <Text className="text-white font-semibold text-sm">Valider</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-              <Text className="text-gray-600 dark:text-gray-300 text-xs mb-3">
-                Vous avez reçu un code d'invitation d'un proche ou d'un collègue ?
-              </Text>
-              <View className="flex-row gap-2">
-                <TextInput
-                  value={inviteCode}
-                  onChangeText={setInviteCode}
-                  placeholder="Ex: 8F2A9C"
-                  placeholderTextColor={colors.placeholder}
-                  autoCapitalize="characters"
-                  className="flex-1 bg-white dark:bg-gray-800 px-4 py-2.5 rounded-control text-sm font-semibold uppercase text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700"
-                />
-                <TouchableOpacity
-                  onPress={handleJoinByCode}
-                  className="bg-primary-600 px-5 py-2.5 rounded-control items-center justify-center"
-                >
-                  <Text className="text-white font-semibold text-sm">Valider</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
+            )}
             {/* Public Community Groups List */}
-            <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold">
+            <View className="flex-row flex-wrap gap-2 items-center justify-between mb-4">
+              <Text
+                accessibilityRole="header"
+                className="text-gray-900 dark:text-gray-100 text-lg font-semibold"
+              >
                 Groupes publics actifs
               </Text>
               <Badge variant="default" size="sm">
@@ -312,13 +344,24 @@ export default function GroupsScreen() {
                   {discoveryError}
                 </Text>
               )}
-              {!discoveryError && publicGroups.length === 0 && (
+              {!discoveryError && filteredPublicGroups.length === 0 && (
                 <Text className="text-gray-600 dark:text-gray-300 mb-4">
-                  Aucun groupe public disponible.
+                  {query ? 'Aucun groupe public trouvé.' : 'Aucun groupe public disponible.'}
                 </Text>
               )}
               {filteredPublicGroups.map(pGroup => {
-                const isRequested = joinedGroupIds.has(pGroup.id);
+                const member =
+                  groups.some(group => group._id === pGroup.id) ||
+                  pGroup.membershipStatus === 'active';
+                const status = member
+                  ? 'Déjà membre'
+                  : pGroup.membershipStatus === 'suspended'
+                    ? 'Adhésion suspendue'
+                    : pGroup.membershipStatus === 'pending' || joinedGroupIds.has(pGroup.id)
+                      ? 'Demande envoyée'
+                      : readOnly
+                        ? 'Lecture seule'
+                        : null;
                 return (
                   <View
                     key={pGroup.id}
@@ -330,18 +373,21 @@ export default function GroupsScreen() {
                       </Badge>
                     </View>
 
-                    <Text className="text-gray-900 dark:text-gray-50 font-semibold text-base mb-1">
+                    <Text
+                      accessibilityRole="header"
+                      className="text-gray-900 dark:text-gray-50 font-semibold text-base mb-1"
+                    >
                       {pGroup.name}
                     </Text>
                     <Text className="text-gray-600 dark:text-gray-300 text-xs leading-relaxed mb-3">
                       {pGroup.description}
                     </Text>
 
-                    <View className="flex-row justify-between bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 p-3 rounded-control mb-3">
+                    <View className="flex-row flex-wrap gap-2 justify-between bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 p-3 rounded-control mb-3">
                       <View>
                         <Text className="text-gray-600 dark:text-gray-400 text-xs">Cotisation</Text>
                         <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm tabular-nums">
-                          {pGroup.contributionAmount.toLocaleString()} {pGroup.currency}
+                          {formatMoney(pGroup.contributionAmount, pGroup.currency)}
                         </Text>
                       </View>
                       <View>
@@ -353,36 +399,27 @@ export default function GroupsScreen() {
                       <View>
                         <Text className="text-gray-600 dark:text-gray-400 text-xs">Membres</Text>
                         <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm tabular-nums">
-                          {pGroup.membersCount} personnes
+                          {pGroup.membersCount} personne{pGroup.membersCount > 1 ? 's' : ''}
                         </Text>
                       </View>
                     </View>
 
-                    <TouchableOpacity
-                      onPress={() => handleRequestJoinPublicGroup(pGroup)}
-                      disabled={isRequested}
-                      className={`py-3 rounded-control flex-row items-center justify-center ${
-                        isRequested
-                          ? 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
-                          : 'bg-primary-600 active:bg-primary-700'
-                      }`}
-                    >
-                      {isRequested ? (
-                        <>
-                          <Icon name="check" size={14} color={colors.success} />
-                          <Text className="text-success dark:text-success-dark font-semibold text-sm ml-2">
-                            Demande envoyée
-                          </Text>
-                        </>
-                      ) : (
-                        <>
-                          <Icon name="user-plus" size={14} color={colors.onAccent} />
-                          <Text className="text-white font-semibold text-sm ml-2">
-                            Demander à rejoindre
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
+                    {status ? (
+                      <Text className="text-center text-gray-700 dark:text-gray-200 text-sm font-medium">
+                        {status}
+                      </Text>
+                    ) : (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        onPress={() => handleRequestJoinPublicGroup(pGroup)}
+                        className="py-3 rounded-control flex-row items-center justify-center bg-primary-600 active:bg-primary-700"
+                      >
+                        <Icon name="user-plus" size={14} color={colors.onAccent} />
+                        <Text className="text-white font-semibold text-sm ml-2">
+                          Demander à rejoindre
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 );
               })}

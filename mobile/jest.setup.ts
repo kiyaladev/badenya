@@ -17,11 +17,14 @@ globalThis.__fbBatchedBridgeConfig = {
 };
 
 // Mock React Native
-jest.mock('react-native/Libraries/Utilities/Platform', () => ({
-  OS: 'ios',
-  select: (config: { ios?: unknown; android?: unknown; default?: unknown }) =>
-    config.ios || config.default,
-}));
+jest.mock('react-native/Libraries/Utilities/Platform', () => {
+  const platform = {
+    OS: 'ios',
+    select: (config: { ios?: unknown; android?: unknown; default?: unknown }) =>
+      config.ios ?? config.default,
+  };
+  return { __esModule: true, default: platform, ...platform };
+});
 
 // Mock expo-router
 jest.mock('expo-router', () => ({

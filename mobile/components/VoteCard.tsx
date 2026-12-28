@@ -3,7 +3,8 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Proposal } from '@/services/proposal.service';
 import { Icon, StatusText } from '@/components/ui';
-import type { StatusTone } from '@/components/ui';
+import { proposalStatuses, voteSummary } from '@/utils/proposalDisplay';
+import { formatMoney } from '@/utils/format';
 import { useThemeStore } from '@/store/themeStore';
 import { getCategoryLabel } from '@/constants/labels';
 
@@ -15,42 +16,6 @@ function VoteCard({ proposal }: VoteCardProps) {
   const router = useRouter();
 
   const colors = useThemeStore(state => state.colors);
-
-  const getStatusTone = (status: string): StatusTone => {
-    const tones: Record<string, StatusTone> = {
-      pending: 'warning',
-      approved: 'success',
-      rejected: 'danger',
-      executed: 'success',
-    };
-    return tones[status] ?? 'warning';
-  };
-
-  const calculateProgress = () => {
-    if (!proposal.votes || proposal.votes.length === 0) return 0;
-    const totalVotes = proposal.votes.length;
-    const forVotes = proposal.votes.filter(v => v.decision === 'for').length;
-    return Math.round((forVotes / totalVotes) * 100);
-  };
-
-  const getVoteStats = () => {
-    if (!proposal.votes || proposal.votes.length === 0) {
-      return { for: 0, against: 0, abstain: 0 };
-    }
-    return {
-      for: proposal.votes.filter(v => v.decision === 'for').length,
-      against: proposal.votes.filter(v => v.decision === 'against').length,
-      abstain: proposal.votes.filter(v => v.decision === 'abstain').length,
-    };
-  };
-
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: 'XOF',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString('fr-FR', {
@@ -64,8 +29,8 @@ function VoteCard({ proposal }: VoteCardProps) {
     router.push(`/(screens)/proposal-details?id=${proposal._id}`);
   };
 
-  const progress = calculateProgress();
-  const stats = getVoteStats();
+  const stats = voteSummary(proposal);
+  const progress = Math.round((100 * stats.votesFor) / Math.max(1, stats.totalVotes));
   const isActive = proposal.status === 'pending';
 
   return (
@@ -77,7 +42,10 @@ function VoteCard({ proposal }: VoteCardProps) {
       {/* Header */}
       <View className="flex-row items-start justify-between mb-3">
         <View className="flex-1 mr-3">
-          <Text className="text-gray-900 dark:text-gray-50 font-semibold text-base mb-1">
+          <Text
+            accessibilityRole="header"
+            className="text-gray-900 dark:text-gray-50 font-semibold text-base mb-1"
+          >
             {proposal.title}
           </Text>
           <Text className="text-gray-600 dark:text-gray-300 text-sm" numberOfLines={2}>
@@ -86,21 +54,7 @@ function VoteCard({ proposal }: VoteCardProps) {
         </View>
 
         {/* Status Badge */}
-        <StatusText
-          size="xs"
-          tone={getStatusTone(proposal.status)}
-          label={
-            proposal.status === 'pending'
-              ? 'En cours'
-              : proposal.status === 'approved'
-                ? 'Approuvé'
-                : proposal.status === 'rejected'
-                  ? 'Rejeté'
-                  : proposal.status === 'executed'
-                    ? 'Exécuté'
-                    : ''
-          }
-        />
+        <StatusText size="xs" {...proposalStatuses[proposal.status]} />
       </View>
 
       {/* Amount */}
@@ -108,7 +62,7 @@ function VoteCard({ proposal }: VoteCardProps) {
         <View>
           <Text className="text-gray-500 dark:text-gray-400 text-xs mb-1">Montant</Text>
           <Text className="text-gray-900 dark:text-gray-50 font-semibold text-lg tabular-nums">
-            {formatAmount(proposal.amount)}
+            {formatMoney(proposal.amount, proposal.currency)}
           </Text>
         </View>
       </View>
@@ -117,7 +71,7 @@ function VoteCard({ proposal }: VoteCardProps) {
       {isActive && (
         <View className="mb-3">
           <View className="flex-row justify-between mb-1">
-            <Text className="text-gray-600 dark:text-gray-300 text-xs">Progression du vote</Text>
+            <Text className="text-gray-600 dark:text-gray-300 text-xs">Votes favorables</Text>
             <Text className="text-gray-900 dark:text-gray-100 text-xs font-medium tabular-nums">
               {progress}%
             </Text>
@@ -137,25 +91,25 @@ function VoteCard({ proposal }: VoteCardProps) {
           <View className="flex-row items-center mr-4">
             <Icon name="thumbs-up" size={14} color={colors.inkMuted} />
             <Text className="ml-1.5 text-gray-900 dark:text-gray-100 text-sm font-medium tabular-nums">
-              {stats.for}
+              {stats.votesFor}
             </Text>
           </View>
           <View className="flex-row items-center mr-4">
             <Icon name="thumbs-down" size={14} color={colors.inkMuted} />
             <Text className="ml-1.5 text-gray-900 dark:text-gray-100 text-sm font-medium tabular-nums">
-              {stats.against}
+              {stats.votesAgainst}
             </Text>
           </View>
           <View className="flex-row items-center">
             <Icon name="minus-circle" size={14} color={colors.inkMuted} />
             <Text className="ml-1.5 text-gray-900 dark:text-gray-100 text-sm font-medium tabular-nums">
-              {stats.abstain}
+              {stats.votesAbstain}
             </Text>
           </View>
         </View>
 
         <Text className="text-gray-500 dark:text-gray-400 text-xs">
-          {proposal.votes?.length || 0} vote{(proposal.votes?.length || 0) > 1 ? 's' : ''}
+          {stats.totalVotes} vote{stats.totalVotes > 1 ? 's' : ''}
         </Text>
       </View>
 

@@ -85,7 +85,10 @@ export default function ChangePasswordScreen() {
       <View className="px-6 py-6">
         {/* Header */}
         <View className="mb-6">
-          <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+          <Text
+            accessibilityRole="header"
+            className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-2"
+          >
             Changer le mot de passe
           </Text>
           <Text className="text-gray-600 dark:text-gray-300">

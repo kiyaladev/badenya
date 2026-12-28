@@ -1,3 +1,5 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
+import { formatMoney } from '@/utils/format';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useState, useEffect } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +11,7 @@ import { useThemeStore } from '@/store/themeStore';
 
 export default function GroupAnalyses() {
   const router = useRouter();
+  const readOnly = useReadOnlyDemo();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { groups } = useGroupStore();
   const colors = useThemeStore(state => state.colors);
@@ -71,11 +74,13 @@ export default function GroupAnalyses() {
       className="flex-1 bg-gray-50 dark:bg-gray-950"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
     >
-      <View className="p-4">
-        <Button onPress={handleAnalyze} loading={generating} disabled={generating}>
-          {generating ? 'Analyse en cours...' : 'Analyser'}
-        </Button>
-      </View>
+      {!readOnly && (
+        <View className="p-4">
+          <Button onPress={handleAnalyze} loading={generating} disabled={generating}>
+            {generating ? 'Analyse en cours...' : 'Analyser'}
+          </Button>
+        </View>
+      )}
 
       {insights.length === 0 && !isLoading ? (
         <Text className="mx-4 text-gray-600 dark:text-gray-300 text-center">
@@ -100,23 +105,23 @@ export default function GroupAnalyses() {
               <Text className="text-gray-900 dark:text-gray-100 mb-3" numberOfLines={2}>
                 {insight.report.summary}
               </Text>
-              <View className="flex-row justify-between">
+              <View className="flex-row flex-wrap gap-2 justify-between">
                 <View>
                   <Text className="text-xs text-gray-600 dark:text-gray-400">Cotisations</Text>
                   <Text className="text-sm font-semibold text-gray-900 dark:text-gray-50 tabular-nums">
-                    +{insight.report.totalContributions.toLocaleString()} {group.currency}
+                    +{formatMoney(insight.report.totalContributions, group.currency)}
                   </Text>
                 </View>
                 <View>
                   <Text className="text-xs text-gray-600 dark:text-gray-400">Dépenses</Text>
                   <Text className="text-sm font-semibold text-gray-900 dark:text-gray-50 tabular-nums">
-                    -{insight.report.totalExpenses.toLocaleString()} {group.currency}
+                    -{formatMoney(insight.report.totalExpenses, group.currency)}
                   </Text>
                 </View>
                 <View>
                   <Text className="text-xs text-gray-600 dark:text-gray-400">Solde</Text>
                   <Text className="text-sm font-semibold text-gray-900 dark:text-gray-50 tabular-nums">
-                    {insight.report.netBalance.toLocaleString()} {group.currency}
+                    {formatMoney(insight.report.netBalance, group.currency)}
                   </Text>
                 </View>
               </View>

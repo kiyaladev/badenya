@@ -1,3 +1,5 @@
+import { formatMoney } from '@/utils/format';
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { getUploadAccessUrl } from '@/services/upload.service';
 import PrivateReceiptImage from '@/components/PrivateReceiptImage';
 import { useAuthStore } from '@/store/authStore';
@@ -33,6 +35,7 @@ export default function TransactionDetailsScreen() {
     cancelTransaction,
   } = useTransactionStore();
   const { groups, fetchGroupById } = useGroupStore();
+  const readOnly = useReadOnlyDemo();
   const user = useAuthStore(state => state.user);
   useEffect(() => {
     if (currentTransaction?.groupId) fetchGroupById(currentTransaction.groupId);
@@ -110,7 +113,10 @@ export default function TransactionDetailsScreen() {
     return (
       <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
         <Icon name="times-circle" size={48} color={colors.inkMuted} />
-        <Text className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2"
+        >
           Transaction introuvable
         </Text>
         <Text className="text-gray-600 dark:text-gray-300 text-center mb-6">
@@ -171,13 +177,6 @@ export default function TransactionDetailsScreen() {
     });
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: transaction.currency || 'XOF',
-    }).format(amount);
-  };
-
   const member = group?.members.find(
     member => member.userId === user?._id && (!member.status || member.status === 'active')
   );
@@ -212,7 +211,10 @@ export default function TransactionDetailsScreen() {
                 <Icon name={getTypeIcon()} size={22} color={colors.inkMuted} />
               </View>
               <View className="flex-1">
-                <Text className="text-gray-900 dark:text-gray-100 text-xl font-semibold">
+                <Text
+                  accessibilityRole="header"
+                  className="text-gray-900 dark:text-gray-100 text-xl font-semibold"
+                >
                   {getTypeLabel()}
                 </Text>
                 {group && (
@@ -232,14 +234,17 @@ export default function TransactionDetailsScreen() {
               }`}
             >
               {transaction.type === 'contribution' ? '+' : '-'}
-              {formatAmount(transaction.amount)}
+              {formatMoney(transaction.amount, transaction.currency)}
             </Text>
           </View>
         </View>
 
         {/* Details Card */}
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
-          <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+          <Text
+            accessibilityRole="header"
+            className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+          >
             Détails
           </Text>
 
@@ -304,7 +309,10 @@ export default function TransactionDetailsScreen() {
         {/* Attachments */}
         {transaction.attachments && transaction.attachments.length > 0 && (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
-            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3"
+            >
               Justificatifs
             </Text>
             {transaction.attachments.map((attachment, index) => (
@@ -340,7 +348,7 @@ export default function TransactionDetailsScreen() {
         )}
 
         {/* Actions */}
-        {(canVerify || canCancel) && (
+        {!readOnly && (canVerify || canCancel) && (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
             {canVerify && (
               <TouchableOpacity

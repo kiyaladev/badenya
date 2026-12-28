@@ -1,3 +1,4 @@
+import { formatMoney } from '@/utils/format';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, Keyboard } from 'react-native';
 import { useState, useEffect } from 'react';
@@ -135,7 +136,10 @@ export default function CreateProposalScreen() {
     return (
       <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
         <Icon name="times-circle" size={48} color={colors.inkMuted} />
-        <Text className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2"
+        >
           Groupe introuvable
         </Text>
         <TouchableOpacity
@@ -192,12 +196,11 @@ export default function CreateProposalScreen() {
                               ? 'text-primary-700 dark:text-primary-400 font-semibold'
                               : 'text-gray-800 dark:text-gray-100'
                           }`}
-                          numberOfLines={1}
                         >
                           {g.name}
                         </Text>
                         <Text className="text-gray-500 dark:text-gray-400 text-xs tabular-nums">
-                          {g.balance.toLocaleString()} {g.currency} disponible • {g.members.length}{' '}
+                          {formatMoney(g.balance, g.currency)} disponible • {g.members.length}{' '}
                           membres
                         </Text>
                       </View>

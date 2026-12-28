@@ -1,3 +1,5 @@
+import { formatMoney } from '@/utils/format';
+import { calendarDay, parseCalendarDay } from '@/utils/reportDates';
 import { Alert } from '@/services/dialog.service';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
@@ -30,7 +32,7 @@ const getPeriodRange = (
     const now = new Date();
     return {
       startDate: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
-      endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString(),
+      endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999).toISOString(),
     };
   }
 
@@ -38,7 +40,7 @@ const getPeriodRange = (
     const now = new Date();
     return {
       startDate: new Date(now.getFullYear(), 0, 1).toISOString(),
-      endDate: new Date(now.getFullYear(), 11, 31, 23, 59, 59).toISOString(),
+      endDate: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999).toISOString(),
     };
   }
 
@@ -94,7 +96,7 @@ export default function GroupReportsScreen() {
     if (event.type === 'dismissed' || !date) return;
 
     if (dateField === 'start') {
-      if (date > customEndDate) {
+      if (calendarDay(date) > calendarDay(customEndDate)) {
         Alert.alert('Période invalide', 'La date de début doit précéder la date de fin.');
         return;
       }
@@ -102,7 +104,7 @@ export default function GroupReportsScreen() {
       return;
     }
 
-    if (date < customStartDate) {
+    if (calendarDay(date) < calendarDay(customStartDate)) {
       Alert.alert('Période invalide', 'La date de fin doit suivre la date de début.');
       return;
     }
@@ -114,26 +116,28 @@ export default function GroupReportsScreen() {
   }, []);
 
   useEffect(() => {
-    if (groupId && (selectedPeriod !== 'custom' || customStartDate <= customEndDate)) {
-      void loadSummary();
-    }
+    if (!groupId) return;
+    let active = true;
+    const { startDate, endDate } = getPeriodRange(selectedPeriod, customStartDate, customEndDate);
+    setLoading(true);
+    setSummary(null);
+    reportService
+      .getGroupSummary(groupId, startDate, endDate)
+      .then(data => {
+        if (active) setSummary(data);
+      })
+      .catch(error => {
+        if (!active) return;
+        logger.error('GroupReports', 'Error loading summary', error);
+        Alert.alert('Erreur', 'Impossible de charger le rapport');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [groupId, selectedPeriod, customStartDate, customEndDate]);
-
-  const loadSummary = async () => {
-    try {
-      setLoading(true);
-
-      const { startDate, endDate } = getSelectedPeriod();
-      const data = await reportService.getGroupSummary(groupId!, startDate, endDate);
-      setSummary(data);
-    } catch (err: unknown) {
-      const error = err as { message?: string };
-      logger.error('GroupReports', 'Error loading summary', error);
-      Alert.alert('Erreur', 'Impossible de charger le rapport');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDownloadPdf = async () => {
     if (!group) return;
@@ -203,69 +207,98 @@ export default function GroupReportsScreen() {
         {/* Period Selector */}
         <View className="mb-6">
           <Text className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">Période</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
-            <View className="flex-row px-1">
-              {(['all', 'month', 'year', 'custom'] as const).map(period => (
-                <TouchableOpacity
-                  key={period}
-                  onPress={() => handlePeriodChange(period)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: selectedPeriod === period }}
-                  className={`mr-2 rounded-control border px-4 py-2 ${
+          <View className="flex-row flex-wrap gap-2">
+            {(['all', 'month', 'year', 'custom'] as const).map(period => (
+              <TouchableOpacity
+                key={period}
+                onPress={() => handlePeriodChange(period)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedPeriod === period }}
+                className={`rounded-control border px-3 py-3 ${
+                  selectedPeriod === period
+                    ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950'
+                    : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+                }`}
+              >
+                <Text
+                  className={`text-center font-medium ${
                     selectedPeriod === period
-                      ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950'
-                      : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800'
+                      ? 'text-primary-700 dark:text-primary-400'
+                      : 'text-gray-700 dark:text-gray-200'
                   }`}
                 >
-                  <Text
-                    className={`text-center font-medium ${
-                      selectedPeriod === period
-                        ? 'text-primary-700 dark:text-primary-400'
-                        : 'text-gray-700 dark:text-gray-200'
-                    }`}
-                  >
-                    {period === 'all'
-                      ? 'Tout'
-                      : period === 'month'
-                        ? 'Ce mois'
-                        : period === 'year'
-                          ? 'Cette année'
-                          : 'Personnalisé'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
+                  {period === 'all'
+                    ? 'Tout'
+                    : period === 'month'
+                      ? 'Ce mois'
+                      : period === 'year'
+                        ? 'Cette année'
+                        : 'Personnalisé'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
 
           {selectedPeriod === 'custom' && (
             <View className="mt-3 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3">
               <Text className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
                 Choisissez une période précise
               </Text>
-              <View className="flex-row gap-2">
-                <TouchableOpacity
-                  onPress={() => setDateField('start')}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Date de début : ${formatDate(customStartDate)}`}
-                  className="flex-1 rounded-control border border-gray-200 dark:border-gray-700 px-3 py-2"
-                >
-                  <Text className="text-xs text-gray-600 dark:text-gray-400">Début</Text>
-                  <Text className="font-medium text-gray-900 dark:text-gray-100">
-                    {formatDate(customStartDate)}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setDateField('end')}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Date de fin : ${formatDate(customEndDate)}`}
-                  className="flex-1 rounded-control border border-gray-200 dark:border-gray-700 px-3 py-2"
-                >
-                  <Text className="text-xs text-gray-600 dark:text-gray-400">Fin</Text>
-                  <Text className="font-medium text-gray-900 dark:text-gray-100">
-                    {formatDate(customEndDate)}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              {Platform.OS === 'web' ? (
+                <View className="flex-row flex-wrap gap-2">
+                  {(['start', 'end'] as const).map(field => {
+                    const start = field === 'start';
+                    const label = start ? 'Date de début' : 'Date de fin';
+                    return (
+                      <label key={field} className="report-date" style={{ color: colors.text }}>
+                        {label}
+                        <input
+                          type="date"
+                          aria-label={label}
+                          value={calendarDay(start ? customStartDate : customEndDate)}
+                          min={start ? undefined : calendarDay(customStartDate)}
+                          max={start ? calendarDay(customEndDate) : undefined}
+                          onChange={event => {
+                            const date = parseCalendarDay(event.currentTarget.value);
+                            if (date && event.currentTarget.validity.valid)
+                              (start ? setCustomStartDate : setCustomEndDate)(date);
+                          }}
+                          style={{
+                            borderColor: colors.border,
+                            color: colors.text,
+                            background: colors.card,
+                          }}
+                        />
+                      </label>
+                    );
+                  })}
+                </View>
+              ) : (
+                <View className="flex-row gap-2">
+                  <TouchableOpacity
+                    onPress={() => setDateField('start')}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Date de début : ${formatDate(customStartDate)}`}
+                    className="flex-1 rounded-control border border-gray-200 dark:border-gray-700 px-3 py-2"
+                  >
+                    <Text className="text-xs text-gray-600 dark:text-gray-400">Début</Text>
+                    <Text className="font-medium text-gray-900 dark:text-gray-100">
+                      {formatDate(customStartDate)}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setDateField('end')}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Date de fin : ${formatDate(customEndDate)}`}
+                    className="flex-1 rounded-control border border-gray-200 dark:border-gray-700 px-3 py-2"
+                  >
+                    <Text className="text-xs text-gray-600 dark:text-gray-400">Fin</Text>
+                    <Text className="font-medium text-gray-900 dark:text-gray-100">
+                      {formatDate(customEndDate)}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           )}
 
@@ -290,48 +323,54 @@ export default function GroupReportsScreen() {
           <>
             {/* Summary Cards */}
             <View className="mb-6">
-              <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <Text
+                accessibilityRole="header"
+                className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3"
+              >
                 Résumé
               </Text>
 
               <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-3">
-                <View className="flex-row justify-between items-center mb-2">
+                <View className="flex-row flex-wrap gap-2 justify-between items-center mb-2">
                   <Text className="text-gray-600 dark:text-gray-300">Total cotisations</Text>
                   <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
-                    +{summary.totalContributions.toLocaleString()} {currency}
+                    {summary.totalContributions > 0 ? '+' : ''}
+                    {formatMoney(summary.totalContributions, currency)}
                   </Text>
                 </View>
 
-                <View className="flex-row justify-between items-center mb-2">
+                <View className="flex-row flex-wrap gap-2 justify-between items-center mb-2">
                   <Text className="text-gray-600 dark:text-gray-300">Total dépenses</Text>
                   <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
-                    -{summary.totalExpenses.toLocaleString()} {currency}
+                    {formatMoney(summary.totalExpenses ? -summary.totalExpenses : 0, currency)}
                   </Text>
                 </View>
 
                 {summary.totalRefunds > 0 && (
-                  <View className="flex-row justify-between items-center mb-2">
+                  <View className="flex-row flex-wrap gap-2 justify-between items-center mb-2">
                     <Text className="text-gray-600 dark:text-gray-300">Remboursements</Text>
                     <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
-                      +{summary.totalRefunds.toLocaleString()} {currency}
+                      {formatMoney(-summary.totalRefunds, currency)}
                     </Text>
                   </View>
                 )}
 
                 <View className="border-t border-gray-200 dark:border-gray-700 my-2" />
 
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-gray-900 dark:text-gray-100 font-semibold">Solde</Text>
+                <View className="flex-row flex-wrap gap-2 justify-between items-center">
+                  <Text className="text-gray-900 dark:text-gray-100 font-semibold">
+                    Solde de la période
+                  </Text>
                   <Text
                     className={`text-xl font-semibold tabular-nums ${summary.netBalance >= 0 ? 'text-gray-900 dark:text-gray-100' : 'text-danger dark:text-danger-dark'}`}
                   >
-                    {summary.netBalance >= 0 ? '+' : ''}
-                    {summary.netBalance.toLocaleString()} {currency}
+                    {summary.netBalance > 0 ? '+' : ''}
+                    {formatMoney(summary.netBalance, currency)}
                   </Text>
                 </View>
 
                 <Text className="text-gray-600 dark:text-gray-400 text-sm mt-2 tabular-nums">
-                  {summary.transactionCount} transactions
+                  {summary.transactionCount} transaction{summary.transactionCount > 1 ? 's' : ''}
                 </Text>
               </View>
             </View>
@@ -339,14 +378,17 @@ export default function GroupReportsScreen() {
             {/* Category Breakdown */}
             {summary.expensesByCategory.length > 0 && (
               <View className="mb-6">
-                <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                <Text
+                  accessibilityRole="header"
+                  className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3"
+                >
                   Dépenses par catégorie
                 </Text>
                 <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4">
                   {summary.expensesByCategory.slice(0, 5).map(cat => (
                     <View
                       key={getCategoryLabel(cat.category)}
-                      className="flex-row justify-between items-center mb-3"
+                      className="flex-row flex-wrap gap-2 justify-between items-center mb-3"
                     >
                       <View className="flex-row items-center flex-1">
                         <Text className="text-gray-700 dark:text-gray-200 flex-1">
@@ -354,7 +396,7 @@ export default function GroupReportsScreen() {
                         </Text>
                       </View>
                       <Text className="text-gray-900 dark:text-gray-50 font-medium tabular-nums">
-                        {cat.amount.toLocaleString()} {currency}
+                        {formatMoney(cat.amount, currency)}
                       </Text>
                     </View>
                   ))}
@@ -365,14 +407,17 @@ export default function GroupReportsScreen() {
             {/* Top Contributors */}
             {summary.contributionsByMember.length > 0 && (
               <View className="mb-6">
-                <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                <Text
+                  accessibilityRole="header"
+                  className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3"
+                >
                   Meilleurs cotisants
                 </Text>
                 <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4">
                   {summary.contributionsByMember.slice(0, 5).map((member, index) => (
                     <View
                       key={member.userId}
-                      className="flex-row justify-between items-center mb-3"
+                      className="flex-row flex-wrap gap-2 justify-between items-center mb-3"
                     >
                       <View className="flex-row items-center flex-1">
                         <View className="w-6 mr-3">
@@ -385,7 +430,7 @@ export default function GroupReportsScreen() {
                         </Text>
                       </View>
                       <Text className="text-gray-900 dark:text-gray-50 font-medium tabular-nums">
-                        {member.amount.toLocaleString()} {currency}
+                        {formatMoney(member.amount, currency)}
                       </Text>
                     </View>
                   ))}
@@ -395,7 +440,10 @@ export default function GroupReportsScreen() {
 
             {/* Download Actions */}
             <View className="mb-6">
-              <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <Text
+                accessibilityRole="header"
+                className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3"
+              >
                 Télécharger et partager
               </Text>
 

@@ -1,3 +1,4 @@
+import { formatMoney } from '@/utils/format';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, Image, Keyboard } from 'react-native';
 import { useState, useEffect, useRef } from 'react';
@@ -269,7 +270,7 @@ export default function AddContributionScreen() {
                     {selectedGroup.name}
                   </Text>
                   <Text className="text-gray-600 dark:text-gray-300 text-xs tabular-nums">
-                    Cotisation : {selectedGroup.contributionAmount.toLocaleString()}{' '}
+                    Cotisation : {selectedGroup.contributionAmount.toLocaleString('fr-FR')}{' '}
                     {selectedGroup.currency}
                   </Text>
                 </View>
@@ -309,12 +310,11 @@ export default function AddContributionScreen() {
                       <View className="flex-1">
                         <Text
                           className={`font-medium ${isSelected ? 'text-primary-700 dark:text-primary-400 font-semibold' : 'text-gray-900 dark:text-gray-100'}`}
-                          numberOfLines={1}
                         >
                           {group.name}
                         </Text>
                         <Text className="text-gray-500 dark:text-gray-400 text-xs tabular-nums">
-                          {group.contributionAmount.toLocaleString()} {group.currency} •{' '}
+                          {formatMoney(group.contributionAmount, group.currency)} •{' '}
                           {group.members.length} membres
                         </Text>
                       </View>

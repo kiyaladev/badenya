@@ -1,8 +1,9 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AuthGate from '@/components/AuthGate';
 import { useThemeStore } from '@/store/themeStore';
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { View, Platform, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
 import { Icon, type IconName } from '@/components/ui';
@@ -28,6 +29,7 @@ function TabBarIcon(props: { name: IconName; color: string }) {
 }
 
 export default function TabLayout() {
+  const bottom = Math.max(8, useSafeAreaInsets().bottom);
   const colors = useThemeStore(state => state.colors);
   return (
     <AuthGate>
@@ -41,14 +43,14 @@ export default function TabLayout() {
             borderTopWidth: 1,
             borderTopColor: colors.border,
             paddingTop: 8,
-            paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-            height: Platform.OS === 'ios' ? 88 : 64,
+            paddingBottom: bottom,
+            height: 60 + bottom,
             // Charte : bordure 1 px, pas d'ombre.
             elevation: 0,
             shadowOpacity: 0,
           },
           tabBarLabelStyle: {
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: '500',
             marginTop: 2,
           },

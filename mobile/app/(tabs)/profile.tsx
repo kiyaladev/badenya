@@ -1,3 +1,4 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { Alert } from '@/services/dialog.service';
 import { getCapabilities, Capabilities } from '@/services/capabilities.service';
 import { View, Text, ScrollView, TouchableOpacity, Switch, Linking } from 'react-native';
@@ -106,6 +107,7 @@ export default function ProfileScreen() {
   const colors = useThemeStore(state => state.colors);
   const switchTrack = { false: colors.border, true: colors.accent };
 
+  const readOnly = useReadOnlyDemo();
   const { user, logout, updateProfile } = useAuthStore();
   const { groups, fetchGroups } = useGroupStore();
 
@@ -172,6 +174,7 @@ export default function ProfileScreen() {
   const handleThemeChange = (nextMode: ThemeMode) => {
     if (nextMode === themeMode) return;
     setTheme(nextMode);
+    if (readOnly) return;
     persistPreferences({ theme: nextMode }).catch(() => {
       Alert.alert('Erreur', 'Le thème local a été modifié, mais la synchronisation a échoué.');
     });
@@ -327,21 +330,26 @@ export default function ProfileScreen() {
         className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700"
       >
         <Avatar name={fullName} imageUrl={user?.avatar?.url} size="xl" />
-        <Text className="text-gray-900 dark:text-gray-50 text-xl font-semibold mt-4">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-50 text-xl font-semibold mt-4"
+        >
           {fullName}
         </Text>
         <Text className="text-gray-600 dark:text-gray-300 text-sm mt-1">
           {user?.email || 'utilisateur@email.com'}
         </Text>
-        <TouchableOpacity
-          className="mt-4 px-5 py-2.5 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 active:bg-gray-50"
-          onPress={() => router.push('/(screens)/edit-profile')}
-          activeOpacity={0.8}
-        >
-          <Text className="text-gray-900 dark:text-gray-100 text-sm font-semibold">
-            Modifier le profil
-          </Text>
-        </TouchableOpacity>
+        {!readOnly && (
+          <TouchableOpacity
+            className="mt-4 px-5 py-2.5 rounded-control border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 active:bg-gray-50"
+            onPress={() => router.push('/(screens)/edit-profile')}
+            activeOpacity={0.8}
+          >
+            <Text className="text-gray-900 dark:text-gray-100 text-sm font-semibold">
+              Modifier le profil
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Profile Stats */}
@@ -358,16 +366,19 @@ export default function ProfileScreen() {
       </View>
 
       <View className="px-5 pb-4">
-        <SectionTitle>Compte</SectionTitle>
-        <Card padding="none">
-          <MenuItem
-            icon="lock"
-            label="Changer le mot de passe"
-            onPress={() => router.push('/(screens)/change-password')}
-            isLast
-          />
-        </Card>
-
+        {!readOnly && (
+          <>
+            <SectionTitle>Compte</SectionTitle>
+            <Card padding="none">
+              <MenuItem
+                icon="lock"
+                label="Changer le mot de passe"
+                onPress={() => router.push('/(screens)/change-password')}
+                isLast
+              />
+            </Card>
+          </>
+        )}
         <SectionTitle>Préférences</SectionTitle>
         <Card padding="none">
           <MenuItem
@@ -378,7 +389,7 @@ export default function ProfileScreen() {
               <Switch
                 testID="push-notifications-switch"
                 value={capabilities.push && pushNotifications}
-                disabled={!capabilities.push}
+                disabled={readOnly || !capabilities.push}
                 onValueChange={handlePushNotificationsToggle}
                 trackColor={switchTrack}
                 thumbColor={colors.onAccent}
@@ -392,6 +403,7 @@ export default function ProfileScreen() {
               rightElement={
                 <Switch
                   testID="email-notifications-switch"
+                  disabled={readOnly}
                   value={emailNotifications}
                   onValueChange={handleEmailNotificationsToggle}
                   trackColor={switchTrack}
@@ -486,13 +498,15 @@ export default function ProfileScreen() {
         <View className="mt-6">
           <Card padding="none">
             <MenuItem icon="sign-out" label="Déconnexion" onPress={handleLogout} danger />
-            <MenuItem
-              icon="trash"
-              label="Supprimer mon compte"
-              onPress={handleDeleteAccount}
-              isLast
-              danger
-            />
+            {!readOnly && (
+              <MenuItem
+                icon="trash"
+                label="Supprimer mon compte"
+                onPress={handleDeleteAccount}
+                isLast
+                danger
+              />
+            )}
           </Card>
         </View>
       </View>

@@ -4,6 +4,22 @@ import { Response } from "express";
 import Group from "../models/Group";
 import Transaction from "../models/Transaction";
 
+// HTTP attachment headers must not contain arbitrary Unicode or quotes.
+function attachmentStem(name: string) {
+  return (
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "Badenya"
+  );
+}
+
+function frenchNumber(amount: number) {
+  // The standard PDF font has no narrow no-break space glyph.
+  return amount.toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+}
+
 interface ReportPeriod {
   startDate: Date;
   endDate: Date;
@@ -194,7 +210,7 @@ export class ReportService {
     const doc = new PDFDocument({ margin: 50 });
 
     // Set response headers
-    const filename = `${group.name.replace(/\s+/g, "_")}_Report_${new Date().toISOString().split("T")[0]}.pdf`;
+    const filename = `${attachmentStem(group.name)}_Report_${new Date().toISOString().split("T")[0]}.pdf`;
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
 
@@ -225,13 +241,19 @@ export class ReportService {
     doc.moveDown(0.5);
     doc.fontSize(12);
     doc.text(
-      `Balance actuelle: ${group.balance.toLocaleString()} ${group.currency}`,
+      `Solde actuel du groupe : ${frenchNumber(group.balance)} ${group.currency}`,
     );
     doc.text(
-      `Total contributions: ${summary.totalContributions.toLocaleString()} ${group.currency}`,
+      `Cotisations : ${frenchNumber(summary.totalContributions)} ${group.currency}`,
     );
     doc.text(
-      `Total dépenses: ${summary.totalExpenses.toLocaleString()} ${group.currency}`,
+      `Dépenses : ${frenchNumber(summary.totalExpenses)} ${group.currency}`,
+    );
+    doc.text(
+      `Remboursements : ${frenchNumber(summary.totalRefunds)} ${group.currency}`,
+    );
+    doc.text(
+      `Solde de la période : ${frenchNumber(summary.netBalance)} ${group.currency}`,
     );
     doc.text(`Nombre de transactions: ${summary.transactionCount}`);
     doc.moveDown();
@@ -244,7 +266,7 @@ export class ReportService {
 
       summary.contributionsByMember.forEach((member) => {
         doc.text(
-          `${member.userName}: ${member.amount.toLocaleString()} ${group.currency} (${member.count} transactions)`,
+          `${member.userName}: ${frenchNumber(member.amount)} ${group.currency} (${member.count} transactions)`,
         );
       });
       doc.moveDown();
@@ -258,7 +280,7 @@ export class ReportService {
 
       summary.expensesByCategory.forEach((category) => {
         doc.text(
-          `${category.category}: ${category.amount.toLocaleString()} ${group.currency} (${category.count} transactions)`,
+          `${category.category}: ${frenchNumber(category.amount)} ${group.currency} (${category.count} transactions)`,
         );
       });
       doc.moveDown();
@@ -291,7 +313,7 @@ export class ReportService {
       }[tx.type];
 
       doc.text(
-        `${date} | ${typeLabel} | ${tx.amount.toLocaleString()} ${group.currency} | ${userName} | ${tx.description || "-"}`,
+        `${date} | ${typeLabel} | ${frenchNumber(tx.amount)} ${group.currency} | ${userName} | ${tx.description || "-"}`,
       );
     });
 
@@ -374,11 +396,21 @@ export class ReportService {
     // Add data rows
     data.forEach((row) => worksheet.addRow(row));
 
+    worksheet.eachRow((row, index) => {
+      row.font = {
+        name: index === 1 ? "Montserrat" : "Arial",
+        size: 11,
+        bold: index === 1,
+      };
+      row.alignment = { vertical: "middle", wrapText: true };
+    });
+    worksheet.views = [{ state: "frozen", ySplit: 1 }];
+
     // Generate buffer
     const buffer = await workbook.xlsx.writeBuffer();
 
     // Set response headers
-    const filename = `${group.name.replace(/\s+/g, "_")}_Transactions_${new Date().toISOString().split("T")[0]}.xlsx`;
+    const filename = `${attachmentStem(group.name)}_Transactions_${new Date().toISOString().split("T")[0]}.xlsx`;
     res.setHeader(
       "Content-Type",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

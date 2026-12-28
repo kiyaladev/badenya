@@ -1,3 +1,4 @@
+import { formatMoney } from '@/utils/format';
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -55,7 +56,7 @@ function TransactionItem({ transaction }: TransactionItemProps) {
   };
 
   const formatAmount = () => {
-    const sign = transaction.type === 'contribution' || transaction.type === 'refund' ? '+' : '-';
+    const sign = transaction.type === 'contribution' ? '+' : '-';
     // Charte : montants en ink ; seul un montant négatif passe en danger.
     const color =
       sign === '+' ? 'text-gray-900 dark:text-gray-50' : 'text-danger dark:text-danger-dark';
@@ -63,7 +64,7 @@ function TransactionItem({ transaction }: TransactionItemProps) {
     return (
       <Text className={`text-base font-semibold tabular-nums ${color}`}>
         {sign}
-        {transaction.amount.toLocaleString()} {transaction.currency}
+        {formatMoney(transaction.amount, transaction.currency)}
       </Text>
     );
   };
@@ -95,7 +96,7 @@ function TransactionItem({ transaction }: TransactionItemProps) {
           <Text className="text-gray-900 dark:text-gray-100 font-medium mb-1">
             {transaction.description || getTransactionTypeLabel(transaction.type)}
           </Text>
-          <View className="flex-row items-center">
+          <View className="flex-row flex-wrap gap-y-1 items-center">
             <Text className="text-gray-600 dark:text-gray-300 text-xs mr-2">{formatDate()}</Text>
             {transaction.category && (
               <>

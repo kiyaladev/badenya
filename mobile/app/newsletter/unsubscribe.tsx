@@ -10,7 +10,10 @@ export default function Unsubscribe() {
   const [done, setDone] = useState(false);
   return (
     <View className="flex-1 justify-center p-6 bg-white dark:bg-gray-950">
-      <Text className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+      <Text
+        accessibilityRole="header"
+        className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-4"
+      >
         Se désabonner de la newsletter
       </Text>
       <Text className="text-gray-700 dark:text-gray-200 mb-4">

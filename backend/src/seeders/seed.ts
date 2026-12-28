@@ -531,6 +531,13 @@ const resetDatabase = async (): Promise<void> => {
 
 const seed = async (): Promise<void> => {
   const reset = process.argv.includes(RESET_FLAG);
+  if (process.env.BADENYA_PUBLIC_DEMO === "true") {
+    const uri = new URL(getMongoUri());
+    if (uri.host !== "127.0.0.1:27029" || uri.pathname !== "/badenya_demo" || !process.env.SEED_DEMO_PASSWORD) {
+      throw new Error("Configuration de démonstration isolée requise");
+    }
+    for (const user of userDefinitions) user.email = user.key + "@demo.badenya.test";
+  }
   validateSeedConfiguration();
   await mongoose.connect(getMongoUri());
 

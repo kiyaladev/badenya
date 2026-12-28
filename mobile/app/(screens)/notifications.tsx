@@ -1,3 +1,4 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useState, useEffect } from 'react';
@@ -7,6 +8,7 @@ import { Icon, Loading } from '@/components/ui';
 import { useThemeStore } from '@/store/themeStore';
 
 export default function NotificationsScreen() {
+  const readOnly = useReadOnlyDemo();
   const [refreshing, setRefreshing] = useState(false);
   const colors = useThemeStore(state => state.colors);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -81,7 +83,7 @@ export default function NotificationsScreen() {
               </Text>
             )}
           </View>
-          {unreadCount > 0 && (
+          {!readOnly && unreadCount > 0 && (
             <TouchableOpacity onPress={handleMarkAllAsRead}>
               <Text className="text-primary-600 dark:text-primary-400 text-sm font-medium">
                 Tout marquer lu
@@ -139,8 +141,8 @@ export default function NotificationsScreen() {
               <NotificationItem
                 key={notification._id}
                 notification={notification}
-                onMarkAsRead={handleMarkAsRead}
-                onDelete={handleDelete}
+                onMarkAsRead={readOnly ? undefined : handleMarkAsRead}
+                onDelete={readOnly ? undefined : handleDelete}
               />
             ))}
           </View>
@@ -149,7 +151,10 @@ export default function NotificationsScreen() {
           <View className="px-6 mt-12">
             <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
               <Icon name="bell" size={40} color={colors.inkMuted} />
-              <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
+              <Text
+                accessibilityRole="header"
+                className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2"
+              >
                 {filter === 'unread' ? 'Aucune notification non lue' : 'Aucune notification'}
               </Text>
               <Text className="text-gray-600 dark:text-gray-300 text-sm text-center">

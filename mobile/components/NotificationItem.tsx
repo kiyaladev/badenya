@@ -8,8 +8,8 @@ import { useThemeStore } from '@/store/themeStore';
 
 interface NotificationItemProps {
   notification: Notification;
-  onMarkAsRead: (id: string) => void;
-  onDelete: (id: string) => void;
+  onMarkAsRead?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }
 
 export default function NotificationItem({
@@ -54,7 +54,7 @@ export default function NotificationItem({
   const handlePress = () => {
     // Mark as read if unread
     if (!notification.isRead) {
-      onMarkAsRead(notification._id);
+      onMarkAsRead?.(notification._id);
     }
 
     // Navigate based on notification type
@@ -108,11 +108,11 @@ export default function NotificationItem({
 
               {/* Actions */}
               <View className="flex-row">
-                {!notification.isRead && (
+                {onMarkAsRead && !notification.isRead && (
                   <TouchableOpacity
                     onPress={e => {
                       e.stopPropagation();
-                      onMarkAsRead(notification._id);
+                      onMarkAsRead?.(notification._id);
                     }}
                     className="px-3 py-2"
                   >
@@ -122,17 +122,19 @@ export default function NotificationItem({
                   </TouchableOpacity>
                 )}
 
-                <TouchableOpacity
-                  onPress={e => {
-                    e.stopPropagation();
-                    onDelete(notification._id);
-                  }}
-                  className="px-3 py-2"
-                >
-                  <Text className="text-gray-600 dark:text-gray-300 text-xs font-medium">
-                    Supprimer
-                  </Text>
-                </TouchableOpacity>
+                {onDelete && (
+                  <TouchableOpacity
+                    onPress={e => {
+                      e.stopPropagation();
+                      onDelete(notification._id);
+                    }}
+                    className="px-3 py-2"
+                  >
+                    <Text className="text-gray-600 dark:text-gray-300 text-xs font-medium">
+                      Supprimer
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>

@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/utils/errorHandler';
 import { Alert } from '@/services/dialog.service';
 import {
   View,
@@ -7,13 +8,31 @@ import {
   Platform,
   TouchableOpacity,
   Keyboard,
+  useWindowDimensions,
+  StyleSheet,
 } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { type DemoAccount, loadDemoAccounts } from '@/services/demo';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Input } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
 import { useThemeStore } from '@/store/themeStore';
+
+const styles = StyleSheet.create({
+  form: { width: '100%', maxWidth: 540, alignSelf: 'center', alignItems: 'flex-start' },
+  wide: { maxWidth: 1024, flexDirection: 'row' },
+  column: { width: '100%' },
+  half: { width: '50%' },
+  profiles: { paddingHorizontal: 24, paddingBottom: 36 },
+  guidance: { lineHeight: 21, marginBottom: 16 },
+  account: { padding: 14, marginBottom: 10, borderWidth: 1, borderRadius: 8 },
+  identity: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  name: { fontWeight: '600', fontSize: 16, flexShrink: 1 },
+  role: { marginBottom: 6 },
+  details: { lineHeight: 20 },
+  password: { fontWeight: '600' },
+});
 
 const tw = {
   keyboard: 'flex-1',
@@ -36,6 +55,22 @@ const tw = {
 };
 
 export default function LoginScreen() {
+  const [profiles, setProfiles] = useState<DemoAccount[]>([]);
+  const scroll = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
+  const wide = width >= 820 && profiles.length > 0;
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDemoAccounts(controller.signal)
+      .then(items => {
+        if (!controller.signal.aborted) setProfiles(items);
+      })
+      .catch(() => {
+        /* La connexion reste disponible sans démonstration. */
+      });
+    return () => controller.abort();
+  }, []);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -47,6 +82,14 @@ export default function LoginScreen() {
   const headerStyle = { paddingTop: insets.top + 48, paddingBottom: 32, paddingHorizontal: 24 };
 
   const { login, isLoading, clearError } = useAuthStore();
+
+  const selectDemo = (account: DemoAccount) => {
+    clearError();
+    setErrors({ email: '', password: '' });
+    setEmail(account.email);
+    setPassword(account.password);
+    if (!wide) scroll.current?.scrollTo({ y: 0, animated: true });
+  };
 
   const validateForm = () => {
     let valid = true;
@@ -84,12 +127,7 @@ export default function LoginScreen() {
       await login({ email, password });
       router.replace('/(tabs)');
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'object' && err !== null && 'response' in err
-            ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
-            : undefined;
+      const message = getErrorMessage(err);
       Alert.alert('Erreur de connexion', message || 'Email ou mot de passe incorrect');
     }
   };
@@ -100,95 +138,160 @@ export default function LoginScreen() {
       className={tw.keyboard}
     >
       <ScrollView
+        ref={scroll}
         contentContainerClassName="grow"
         className={tw.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={headerStyle}>
-          <View className={tw.headerContent}>
-            <View className={tw.logo}>
-              <Icon name="users" size={28} color={colors.accent} />
+        <View style={[styles.form, wide && styles.wide]}>
+          <View style={wide ? styles.half : styles.column}>
+            {/* Header */}
+            <View style={headerStyle}>
+              <View className={tw.headerContent}>
+                <View className={tw.logo}>
+                  <Icon name="users" size={28} color={colors.accent} />
+                </View>
+                <Text accessibilityRole="header" className={tw.title}>
+                  Bienvenue
+                </Text>
+                <Text className={tw.subtitle}>Connectez-vous à votre compte</Text>
+              </View>
             </View>
-            <Text className={tw.title}>Bienvenue</Text>
-            <Text className={tw.subtitle}>Connectez-vous à votre compte</Text>
-          </View>
-        </View>
 
-        {/* Form Card */}
-        <View className={tw.formCard}>
-          {/* Form */}
-          <Input
-            label="Email"
-            value={email}
-            onChangeText={text => {
-              setEmail(text);
-              setErrors({ ...errors, email: '' });
-            }}
-            placeholder="exemple@email.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={errors.email}
-            leftIcon={<Icon name="envelope" size={18} color={colors.inkMuted} />}
-          />
+            {/* Form Card */}
+            <View className={tw.formCard}>
+              {/* Form */}
+              <Input
+                label="Email"
+                accessibilityLabel="Email"
+                value={email}
+                onChangeText={text => {
+                  setEmail(text);
+                  setErrors({ ...errors, email: '' });
+                }}
+                placeholder="exemple@email.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                error={errors.email}
+                leftIcon={<Icon name="envelope" size={18} color={colors.inkMuted} />}
+              />
 
-          <Input
-            label="Mot de passe"
-            value={password}
-            onChangeText={text => {
-              setPassword(text);
-              setErrors({ ...errors, password: '' });
-            }}
-            placeholder="••••••••"
-            secureTextEntry={!showPassword}
-            error={errors.password}
-            leftIcon={<Icon name="lock" size={20} color={colors.inkMuted} />}
-            rightIcon={
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Icon name={showPassword ? 'eye-slash' : 'eye'} size={18} color={colors.inkMuted} />
+              <Input
+                label="Mot de passe"
+                accessibilityLabel="Mot de passe"
+                value={password}
+                onChangeText={text => {
+                  setPassword(text);
+                  setErrors({ ...errors, password: '' });
+                }}
+                placeholder="••••••••"
+                secureTextEntry={!showPassword}
+                error={errors.password}
+                leftIcon={<Icon name="lock" size={20} color={colors.inkMuted} />}
+                rightIcon={
+                  <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                    <Icon
+                      name={showPassword ? 'eye-slash' : 'eye'}
+                      size={18}
+                      color={colors.inkMuted}
+                    />
+                  </TouchableOpacity>
+                }
+              />
+
+              {/* Forgot Password */}
+              <TouchableOpacity
+                onPress={() => router.push('/(auth)/forgot-password')}
+                className={tw.forgotButton}
+              >
+                <Text className={tw.forgotText}>Mot de passe oublié ?</Text>
               </TouchableOpacity>
-            }
-          />
 
-          {/* Forgot Password */}
-          <TouchableOpacity
-            onPress={() => router.push('/(auth)/forgot-password')}
-            className={tw.forgotButton}
-          >
-            <Text className={tw.forgotText}>Mot de passe oublié ?</Text>
-          </TouchableOpacity>
+              {/* Login Button */}
+              <View className={tw.button}>
+                <Button
+                  title="Se connecter"
+                  onPress={handleLogin}
+                  loading={isLoading}
+                  fullWidth
+                  size="lg"
+                  iconName="sign-in"
+                  iconPosition="right"
+                />
+              </View>
 
-          {/* Login Button */}
-          <View className={tw.button}>
-            <Button
-              title="Se connecter"
-              onPress={handleLogin}
-              loading={isLoading}
-              fullWidth
-              size="lg"
-              iconName="sign-in"
-              iconPosition="right"
-            />
+              {/* Divider */}
+              <View className={tw.divider}>
+                <View className={tw.dividerLine} />
+                <Text className={tw.dividerText}>ou</Text>
+                <View className={tw.dividerLine} />
+              </View>
+
+              {/* Register Link */}
+              <View className={tw.register}>
+                <Text className={tw.registerPrompt}>Pas encore de compte ? </Text>
+                <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
+                  <Text className={tw.registerLink}>S'inscrire</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Bottom spacing */}
+              <View className={tw.bottomSpacing} />
+            </View>
           </View>
-
-          {/* Divider */}
-          <View className={tw.divider}>
-            <View className={tw.dividerLine} />
-            <Text className={tw.dividerText}>ou</Text>
-            <View className={tw.dividerLine} />
-          </View>
-
-          {/* Register Link */}
-          <View className={tw.register}>
-            <Text className={tw.registerPrompt}>Pas encore de compte ? </Text>
-            <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
-              <Text className={tw.registerLink}>S'inscrire</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Bottom spacing */}
-          <View className={tw.bottomSpacing} />
+          {profiles.length > 0 && (
+            <View
+              style={[
+                styles.profiles,
+                wide ? styles.half : styles.column,
+                wide && { paddingTop: headerStyle.paddingTop },
+              ]}
+            >
+              <Text accessibilityRole="header" className={tw.title}>
+                Comptes de démonstration
+              </Text>
+              <Text style={[styles.guidance, { color: colors.inkMuted }]}>
+                Choisissez un profil pour remplir le formulaire. Données fictives en lecture seule.
+              </Text>
+              {profiles.map(account => {
+                const selected = email === account.email && password === account.password;
+                return (
+                  <TouchableOpacity
+                    key={account.email}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected, disabled: isLoading }}
+                    disabled={isLoading}
+                    onPress={() => selectDemo(account)}
+                    style={[
+                      styles.account,
+                      {
+                        backgroundColor: selected ? colors.accentWeak : colors.card,
+                        borderColor: selected ? colors.accent : colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={styles.identity}>
+                      <Text style={[styles.name, { color: colors.text }]}>{account.fullName}</Text>
+                      <Icon
+                        name={selected ? 'check' : 'arrow-right'}
+                        size={15}
+                        color={colors.accent}
+                      />
+                    </View>
+                    <Text style={[styles.role, { color: colors.inkMuted }]}>{account.role}</Text>
+                    <Text style={[styles.details, { color: colors.text }]}>{account.email}</Text>
+                    <Text style={[styles.details, { color: colors.inkMuted }]}>
+                      Mot de passe{' '}
+                      <Text style={[styles.password, { color: colors.text }]}>
+                        {account.password}
+                      </Text>
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -66,7 +66,12 @@ export default function InsightDetailsScreen() {
       <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 mx-4 mt-4 rounded-control">
         <View className="flex-row items-center mb-3">
           <Icon name="bar-chart" size={18} color={colors.inkMuted} />
-          <Text className="ml-2 text-lg font-semibold text-gray-900 dark:text-gray-50">Résumé</Text>
+          <Text
+            accessibilityRole="header"
+            className="ml-2 text-lg font-semibold text-gray-900 dark:text-gray-50"
+          >
+            Résumé
+          </Text>
         </View>
         <Text className="text-gray-700 dark:text-gray-200 leading-6">
           {currentInsight.report.summary}
@@ -76,19 +81,19 @@ export default function InsightDetailsScreen() {
           <View>
             <Text className="text-xs text-gray-600 dark:text-gray-400">Cotisations</Text>
             <Text className="text-lg font-semibold text-gray-900 dark:text-gray-50 tabular-nums">
-              +{currentInsight.report.totalContributions.toLocaleString()}
+              +{currentInsight.report.totalContributions.toLocaleString('fr-FR')}
             </Text>
           </View>
           <View>
             <Text className="text-xs text-gray-600 dark:text-gray-400">Dépenses</Text>
             <Text className="text-lg font-semibold text-gray-900 dark:text-gray-50 tabular-nums">
-              -{currentInsight.report.totalExpenses.toLocaleString()}
+              -{currentInsight.report.totalExpenses.toLocaleString('fr-FR')}
             </Text>
           </View>
           <View>
             <Text className="text-xs text-gray-600 dark:text-gray-400">Solde</Text>
             <Text className="text-lg font-semibold text-gray-900 dark:text-gray-50 tabular-nums">
-              {currentInsight.report.netBalance.toLocaleString()}
+              {currentInsight.report.netBalance.toLocaleString('fr-FR')}
             </Text>
           </View>
         </View>
@@ -99,7 +104,10 @@ export default function InsightDetailsScreen() {
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 mx-4 mt-4 rounded-control">
           <View className="flex-row items-center mb-4">
             <Icon name="lightbulb-o" size={18} color={colors.inkMuted} />
-            <Text className="ml-2 text-lg font-semibold text-gray-900 dark:text-gray-50">
+            <Text
+              accessibilityRole="header"
+              className="ml-2 text-lg font-semibold text-gray-900 dark:text-gray-50"
+            >
               Points clés
             </Text>
           </View>
@@ -134,7 +142,10 @@ export default function InsightDetailsScreen() {
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 mx-4 mt-4 rounded-control">
           <View className="flex-row items-center mb-4">
             <Icon name="line-chart" size={18} color={colors.inkMuted} />
-            <Text className="ml-2 text-lg font-semibold text-gray-900 dark:text-gray-50">
+            <Text
+              accessibilityRole="header"
+              className="ml-2 text-lg font-semibold text-gray-900 dark:text-gray-50"
+            >
               Tendances
             </Text>
           </View>
@@ -175,7 +186,7 @@ export default function InsightDetailsScreen() {
                 </View>
               </View>
               <Text className="text-gray-600 dark:text-gray-300 tabular-nums">
-                Valeur actuelle: {trend.value.toLocaleString()}
+                Valeur actuelle: {trend.value.toLocaleString('fr-FR')}
               </Text>
             </View>
           ))}
@@ -185,7 +196,10 @@ export default function InsightDetailsScreen() {
       {/* Recommendations */}
       {recommendations && recommendations.recommendations.length > 0 && (
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 mx-4 mt-4 rounded-control">
-          <Text className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-3">
+          <Text
+            accessibilityRole="header"
+            className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-3"
+          >
             Recommandations
           </Text>
           {recommendations.recommendations.map((item, index) => (
@@ -200,7 +214,10 @@ export default function InsightDetailsScreen() {
       {/* Anomalies */}
       {anomalies && anomalies.anomalies.length > 0 && (
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 mx-4 mt-4 rounded-control">
-          <Text className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-3">
+          <Text
+            accessibilityRole="header"
+            className="text-lg font-semibold text-gray-900 dark:text-gray-50 mb-3"
+          >
             Anomalies
           </Text>
           {anomalies.anomalies.map((item, index) => (

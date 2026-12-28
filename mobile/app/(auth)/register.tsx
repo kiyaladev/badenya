@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/utils/errorHandler';
 import { Alert } from '@/services/dialog.service';
 import {
   View,
@@ -118,12 +119,7 @@ export default function RegisterScreen() {
       });
       router.replace('/(tabs)');
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'object' && err !== null && 'response' in err
-            ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
-            : undefined;
+      const message = getErrorMessage(err);
       Alert.alert("Erreur d'inscription", message || 'Une erreur est survenue');
     }
   };
@@ -145,7 +141,9 @@ export default function RegisterScreen() {
             <View className={tw.logo}>
               <Icon name="user-plus" size={28} color={colors.accent} />
             </View>
-            <Text className={tw.title}>Créer un compte</Text>
+            <Text accessibilityRole="header" className={tw.title}>
+              Créer un compte
+            </Text>
             <Text className={tw.subtitle}>Rejoignez Badenya dès aujourd'hui</Text>
           </View>
         </View>

@@ -1,3 +1,4 @@
+import { searchPattern } from '../utils/search';
 import { groupEvent } from '../services/events.service';
 import { Request, Response } from 'express';
 import crypto from 'crypto';
@@ -27,9 +28,25 @@ function capacity(group: IGroup) {
 }
 export async function discover(req:Request,res:Response) {
   try {
-    const search=String(req.query.search || '').slice(0,100).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    const groups=await Group.find({isActive:true,archivedAt:{$exists:false},'settings.isPrivate':false,...(search?{name:{$regex:search,$options:'i'}}:{})}).sort({createdAt:-1}).limit(100).lean();
-    res.json({status:'success',data:{groups:groups.map(group=>({_id:group._id,name:group.name,description:group.description,type:group.type,currency:group.currency,contributionSettings:group.contributionSettings,settings:group.settings,memberCount:group.members.filter(member=>member.status==='active').length,avatar:group.avatar}))}});
+    const actor = (req as AuthRequest).user?.id;
+    const search = searchPattern(String(req.query.search || ''));
+    const groups = await Group.find({
+      isActive: true, archivedAt: { $exists: false }, 'settings.isPrivate': false,
+      ...(search ? { name: { $regex: search, $options: 'i' } } : {}),
+    }).sort({ createdAt: -1 }).limit(100).lean();
+    const results = groups.map(group => {
+      const membership = group.members.find(member => entityId(member.userId) === actor);
+      const pending = group.joinRequests?.some(request => entityId(request.userId) === actor);
+      return {
+        _id: group._id, name: group.name, description: group.description,
+        type: group.type, currency: group.currency, contributionSettings: group.contributionSettings,
+        settings: group.settings, avatar: group.avatar,
+        memberCount: group.members.filter(member => member.status === 'active').length,
+        membershipStatus: membership && membership.status !== 'left'
+          ? membership.status : pending ? 'pending' : undefined,
+      };
+    });
+    res.json({ status: 'success', data: { groups: results } });
   } catch(error) { fail(res,error); }
 }
 export async function join(req:Request,res:Response) {

@@ -1,3 +1,4 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity, TextInput } from 'react-native';
 import { useState, useEffect } from 'react';
@@ -24,14 +25,15 @@ export default function GroupMembersScreen() {
   const [selectedUsers, setSelectedUsers] = useState<Set<string>>(new Set());
 
   const { groups, isLoading, fetchGroups, fetchGroupById } = useGroupStore();
+  const readOnly = useReadOnlyDemo();
   const { user } = useAuthStore();
   const colors = useThemeStore(state => state.colors);
 
   const group = groups.find(g => g._id === groupId);
   const currentUserId = user?._id || user?.id;
   const currentRole = group?.members.find(m => m.userId === currentUserId)?.role;
-  const isCurrentUserAdmin = currentRole === 'admin';
-  const canManageMembers = currentRole === 'admin' || currentRole === 'treasurer';
+  const isCurrentUserAdmin = !readOnly && currentRole === 'admin';
+  const canManageMembers = !readOnly && (currentRole === 'admin' || currentRole === 'treasurer');
 
   useEffect(() => {
     if (groupId) {
@@ -49,12 +51,12 @@ export default function GroupMembersScreen() {
   };
 
   const loadData = async () => {
-    await Promise.all([fetchGroups(), canManageMembers ? loadRequests() : Promise.resolve()]);
+    await Promise.all([fetchGroups(), isCurrentUserAdmin ? loadRequests() : Promise.resolve()]);
   };
 
   useEffect(() => {
-    if (groupId && canManageMembers) void loadRequests();
-  }, [groupId, canManageMembers]);
+    if (groupId && isCurrentUserAdmin) void loadRequests();
+  }, [groupId, isCurrentUserAdmin]);
 
   const reviewRequest = async (requestId: string, decision: 'approve' | 'reject') => {
     try {
@@ -223,9 +225,12 @@ export default function GroupMembersScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="px-6 mt-6 mb-6">
-        {requests.length > 0 && (
+        {isCurrentUserAdmin && requests.length > 0 && (
           <View className="mb-6">
-            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3"
+            >
               Demandes en attente ({requests.length})
             </Text>
             <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control overflow-hidden">
@@ -261,7 +266,10 @@ export default function GroupMembersScreen() {
           </View>
         )}
 
-        <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+        >
           Membres ({group.members.length})
         </Text>
 
@@ -322,7 +330,10 @@ export default function GroupMembersScreen() {
         ) : (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
             <Icon name="users" size={40} color={colors.inkMuted} />
-            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2"
+            >
               Aucun membre
             </Text>
             <Text className="text-gray-600 dark:text-gray-300 text-sm text-center">
@@ -332,33 +343,37 @@ export default function GroupMembersScreen() {
         )}
         {canManageMembers && (
           <View className="mt-8">
-            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+            >
               Inviter
             </Text>
 
-            {/* Share Invite Card */}
-            <TouchableOpacity
-              onPress={() => shareGroupInvite(group)}
-              className="flex-row items-center justify-between bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-5 active:bg-gray-50 dark:active:bg-gray-700"
-            >
-              <View className="flex-row items-center flex-1 mr-3">
-                <View className="w-6 items-center mr-3">
-                  <Icon name="share-alt" size={16} color={colors.inkMuted} />
+            {isCurrentUserAdmin && (
+              <TouchableOpacity
+                onPress={() => shareGroupInvite(group)}
+                className="flex-row items-center justify-between bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-5 active:bg-gray-50 dark:active:bg-gray-700"
+              >
+                <View className="flex-row items-center flex-1 mr-3">
+                  <View className="w-6 items-center mr-3">
+                    <Icon name="share-alt" size={16} color={colors.inkMuted} />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm">
+                      Inviter via WhatsApp ou SMS
+                    </Text>
+                    <Text className="text-gray-600 dark:text-gray-300 text-xs">
+                      Partagez directement le code et le lien d'invitation
+                    </Text>
+                  </View>
                 </View>
-                <View className="flex-1">
-                  <Text className="text-gray-900 dark:text-gray-100 font-semibold text-sm">
-                    Inviter via WhatsApp ou SMS
-                  </Text>
-                  <Text className="text-gray-600 dark:text-gray-300 text-xs">
-                    Partagez directement le code et le lien d'invitation
-                  </Text>
-                </View>
-              </View>
-              <Icon name="chevron-right" size={14} color={colors.inkSubtle} />
-            </TouchableOpacity>
+                <Icon name="chevron-right" size={14} color={colors.inkSubtle} />
+              </TouchableOpacity>
+            )}
 
             <Text className="text-gray-600 dark:text-gray-300 mb-3">
-              Ou recherchez par email ou téléphone pour ajouter des membres à {group.name}
+              Recherchez par email ou téléphone pour ajouter des membres à {group.name}
             </Text>
 
             {/* Search Box */}

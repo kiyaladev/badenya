@@ -244,12 +244,18 @@ it("returns real discovery and accepts an approved join request once", async () 
     discovery.body.data.groups.some((g: { _id: string }) => g._id === groupId),
   ).toBe(true);
   expect(discovery.body.data.groups[0].invitationCode).toBeUndefined();
+  expect(discovery.body.data.groups.find((g: { _id: string }) => g._id === groupId).membershipStatus).toBe("active");
   const joined = await request(app)
     .post(`/api/v1/groups/${groupId}/join`)
     .set("Authorization", `Bearer ${visitorToken}`)
     .send({})
     .expect(200);
   expect(joined.body.data.status).toBe("pending");
+  const afterRequest = await request(app)
+    .get("/api/v1/groups/discover")
+    .set("Authorization", `Bearer ${visitorToken}`)
+    .expect(200);
+  expect(afterRequest.body.data.groups.find((g: { _id: string }) => g._id === groupId).membershipStatus).toBe("pending");
   const pending = await request(app)
     .get(`/api/v1/groups/${groupId}/join-requests`)
     .set(auth())

@@ -1,0 +1,23 @@
+[Unit]
+Description=Badenya - API de démonstration
+Requires=badenya-demo-db.service
+After=badenya-demo-db.service
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/var/lib/badenya-demo
+EnvironmentFile=/etc/badenya-demo.env
+ExecStart=/usr/local/bin/node dist/demo.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

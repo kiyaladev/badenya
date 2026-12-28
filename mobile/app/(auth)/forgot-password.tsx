@@ -92,7 +92,9 @@ export default function ForgotPasswordScreen() {
         <View className={authForm.successIcon}>
           <Icon name="envelope-open" size={40} color={colors.inkMuted} />
         </View>
-        <Text className={authForm.successTitle}>Demande prise en compte</Text>
+        <Text accessibilityRole="header" className={authForm.successTitle}>
+          Demande prise en compte
+        </Text>
         <Text className={authForm.successText}>
           Si un compte correspond, votre demande a été prise en compte. Si aucun email n’arrive,
           réessayez plus tard.
@@ -126,7 +128,9 @@ export default function ForgotPasswordScreen() {
             <View className={authForm.logo}>
               <Icon name="key" size={28} color={colors.accent} />
             </View>
-            <Text className={authForm.title}>Mot de passe oublié ?</Text>
+            <Text accessibilityRole="header" className={authForm.title}>
+              Mot de passe oublié ?
+            </Text>
             <Text className={authForm.subtitle}>Recevez un lien de réinitialisation sécurisé</Text>
           </View>
         </View>

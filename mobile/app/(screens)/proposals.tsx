@@ -1,3 +1,4 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import VoteCard from '@/components/VoteCard';
 import { useThemeStore } from '@/store/themeStore';
 
 export default function ProposalsScreen() {
+  const readOnly = useReadOnlyDemo();
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const [refreshing, setRefreshing] = useState(false);
@@ -45,19 +47,22 @@ export default function ProposalsScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="px-4 mt-4">
-        {/* Create Button */}
-        <TouchableOpacity
-          className="bg-primary-600 active:bg-primary-700 py-3 rounded-control mb-4"
-          onPress={() => router.push(`/(screens)/create-proposal?groupId=${groupId}`)}
-        >
-          <Text className="text-white text-center font-semibold">+ Créer une proposition</Text>
-        </TouchableOpacity>
-
+        {!readOnly && (
+          <TouchableOpacity
+            className="bg-primary-600 active:bg-primary-700 py-3 rounded-control mb-4"
+            onPress={() => router.push(`/(screens)/create-proposal?groupId=${groupId}`)}
+          >
+            <Text className="text-white text-center font-semibold">+ Créer une proposition</Text>
+          </TouchableOpacity>
+        )}
         {/* Proposals List */}
         {proposals.length === 0 ? (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
             <Icon name="file-text-o" size={40} color={colors.inkMuted} />
-            <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2"
+            >
               Aucune proposition
             </Text>
             <Text className="text-gray-600 dark:text-gray-300 text-sm text-center mb-6">

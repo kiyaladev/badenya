@@ -92,9 +92,9 @@ export default function TransactionsScreen() {
       {/* Header */}
       <View className="bg-white dark:bg-gray-800 px-6 pt-4 pb-4 border-b border-gray-200 dark:border-gray-700">
         {selectedGroupId && (
-          <View className="flex-row items-center bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 rounded-badge px-3 py-1.5 self-start mb-3">
+          <View className="flex-row max-w-full items-center bg-gray-50 dark:bg-gray-950 border border-gray-200 dark:border-gray-700 rounded-badge px-3 py-1.5 self-start mb-3">
             <Icon name="users" size={12} color={colors.inkMuted} />
-            <Text className="text-xs font-semibold text-gray-700 dark:text-gray-200 ml-1.5 mr-2">
+            <Text className="shrink text-xs font-semibold text-gray-700 dark:text-gray-200 ml-1.5 mr-2">
               {selectedGroup ? selectedGroup.name : 'Groupe filtré'}
             </Text>
             <TouchableOpacity
@@ -195,7 +195,10 @@ export default function TransactionsScreen() {
           <View className="px-6 mt-6">
             <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-8 items-center">
               <Icon name="exchange" size={40} color={colors.inkMuted} />
-              <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2">
+              <Text
+                accessibilityRole="header"
+                className="text-gray-900 dark:text-gray-100 text-lg font-semibold mt-3 mb-2"
+              >
                 Aucune transaction
               </Text>
               <Text className="text-gray-600 dark:text-gray-300 text-sm text-center mb-6">

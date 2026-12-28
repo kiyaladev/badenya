@@ -43,7 +43,10 @@ export default function HomeScreen() {
         <View className="flex-row items-center">
           <View className="flex-1">
             <Text className="text-gray-600 dark:text-gray-300 text-base">Bonjour</Text>
-            <Text className="text-gray-900 dark:text-gray-100 text-2xl font-semibold">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-2xl font-semibold"
+            >
               {user?.fullName || 'Utilisateur'}
             </Text>
           </View>
@@ -69,7 +72,10 @@ export default function HomeScreen() {
 
       <View className="px-5 mt-6 mb-6">
         <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <Text
+            accessibilityRole="header"
+            className="text-lg font-semibold text-gray-900 dark:text-gray-100"
+          >
             Mes groupes
           </Text>
           {groups.length > 3 && (

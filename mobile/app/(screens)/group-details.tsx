@@ -1,3 +1,5 @@
+import { formatMoney } from '@/utils/format';
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -19,6 +21,7 @@ export default function GroupDetailsScreen() {
 
   const { groups, isLoading, fetchGroups } = useGroupStore();
   const { transactions, fetchGroupTransactions } = useTransactionStore();
+  const readOnly = useReadOnlyDemo();
   const { user } = useAuthStore();
   const colors = useThemeStore(state => state.colors);
 
@@ -75,7 +78,7 @@ export default function GroupDetailsScreen() {
   const userMember = currentUserId
     ? group?.members.find(m => m.userId === currentUserId)
     : undefined;
-  const isAdmin = userMember?.role === 'admin';
+  const isAdmin = !readOnly && userMember?.role === 'admin';
 
   type Action = { icon: IconName; label: string; onPress: () => void };
   const actions: Action[] = [
@@ -145,7 +148,10 @@ export default function GroupDetailsScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-6">
-        <Text className="text-gray-900 dark:text-gray-100 text-2xl font-semibold mb-2">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-2xl font-semibold mb-2"
+        >
           {group.name}
         </Text>
         <Text className="text-gray-600 dark:text-gray-300 text-sm tabular-nums">
@@ -161,53 +167,65 @@ export default function GroupDetailsScreen() {
       <View className="mx-6 mt-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-6">
         <Text className="text-gray-600 dark:text-gray-300 text-sm mb-2">Solde du groupe</Text>
         <Text className="text-3xl font-semibold text-gray-900 dark:text-gray-100 mb-4 tabular-nums">
-          {group.balance.toLocaleString()} {group.currency}
+          {formatMoney(group.balance, group.currency)}
         </Text>
-        <View className="flex-row justify-between">
+        <View className="flex-row flex-wrap gap-2 justify-between">
           <View>
             <Text className="text-gray-600 dark:text-gray-300 text-xs mb-1">Total cotisations</Text>
             <Text className="text-gray-900 dark:text-gray-100 font-semibold tabular-nums">
-              {totalContributions.toLocaleString()} {group.currency}
+              {formatMoney(totalContributions, group.currency)}
             </Text>
           </View>
           <View>
             <Text className="text-gray-600 dark:text-gray-300 text-xs mb-1">Total dépenses</Text>
             <Text className="text-gray-900 dark:text-gray-100 font-semibold tabular-nums">
-              {totalExpenses.toLocaleString()} {group.currency}
+              {formatMoney(totalExpenses, group.currency)}
             </Text>
           </View>
         </View>
       </View>
 
-      {/* Primary action */}
-      <View className="px-6 mt-6">
-        <Button
-          title="Ajouter une cotisation"
-          iconName="plus"
-          onPress={() => router.push(`/(screens)/add-contribution?groupId=${id}`)}
-        />
-      </View>
-
+      {!readOnly && (
+        <View className="px-6 mt-6">
+          <Button
+            title="Ajouter une cotisation"
+            iconName="plus"
+            onPress={() => router.push(`/(screens)/add-contribution?groupId=${id}`)}
+          />
+        </View>
+      )}
       {/* Group Info */}
       <View className="px-6 mt-6">
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4">
-          <View className="flex-row justify-between mb-3">
+          <View className="flex-row flex-wrap gap-2 justify-between mb-3">
             <Text className="text-gray-600 dark:text-gray-300">Cotisation</Text>
             <Text className="text-gray-900 dark:text-gray-100 font-medium tabular-nums">
-              {group.contributionAmount.toLocaleString()} {group.currency}
+              {formatMoney(group.contributionAmount, group.currency)}
             </Text>
           </View>
-          <View className="flex-row justify-between mb-3">
+          <View className="flex-row flex-wrap gap-2 justify-between mb-3">
             <Text className="text-gray-600 dark:text-gray-300">Fréquence</Text>
             <Text className="text-gray-900 dark:text-gray-100 font-medium">
               {getFrequencyLabel(group.contributionSettings?.frequency ?? group.frequency)}
             </Text>
           </View>
+          {group.contributionSettings.firstDueAt && (
+            <View className="flex-row flex-wrap justify-between mb-3">
+              <Text className="text-gray-600 dark:text-gray-300">Première échéance</Text>
+              <Text className="text-gray-900 dark:text-gray-100 font-medium tabular-nums">
+                {new Date(group.contributionSettings.firstDueAt).toLocaleDateString('fr-FR', {
+                  timeZone: 'UTC',
+                })}
+              </Text>
+            </View>
+          )}
           {group.nextContributionDate && (
-            <View className="flex-row justify-between">
+            <View className="flex-row flex-wrap gap-2 justify-between">
               <Text className="text-gray-600 dark:text-gray-300">Prochaine cotisation</Text>
               <Text className="text-gray-900 dark:text-gray-100 font-medium tabular-nums">
-                {new Date(group.nextContributionDate).toLocaleDateString('fr-FR')}
+                {new Date(group.nextContributionDate).toLocaleDateString('fr-FR', {
+                  timeZone: 'UTC',
+                })}
               </Text>
             </View>
           )}
@@ -219,7 +237,10 @@ export default function GroupDetailsScreen() {
 
       {adminActions.length > 0 && (
         <View className="px-6 mt-6">
-          <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+          <Text
+            accessibilityRole="header"
+            className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+          >
             Administration
           </Text>
           {renderActionList(adminActions)}
@@ -228,7 +249,10 @@ export default function GroupDetailsScreen() {
 
       {/* Recent Activity */}
       <View className="px-6 mt-6 mb-6">
-        <Text className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+        >
           Activité récente
         </Text>
         {recentTransactions.length > 0 ? (

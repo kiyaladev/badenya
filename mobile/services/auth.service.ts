@@ -1,4 +1,5 @@
-import api from './api';
+import api, { API_BASE_URL, setSessionApi } from './api';
+import { demoApi, isDemoEmail } from './demo';
 import offlineService from './offline.service';
 import pushNotificationService from './push-notification.service';
 import SecureStore from './token-storage';
@@ -116,6 +117,7 @@ class AuthService {
    */
   async register(data: RegisterData): Promise<AuthResponse> {
     offlineService.setAccountId(null);
+    setSessionApi();
     const response = await api.post('/auth/register', data);
     const authResponse = normalizeAuthResponse(response.data);
 
@@ -133,8 +135,10 @@ class AuthService {
    */
   async login(data: LoginData): Promise<AuthResponse> {
     offlineService.setAccountId(null);
-    const response = await api.post('/auth/login', data);
+    const baseURL = demoApi && isDemoEmail(data.email) ? demoApi : API_BASE_URL;
+    const response = await api.post('/auth/login', data, { baseURL });
     const authResponse = normalizeAuthResponse(response.data);
+    setSessionApi(authResponse.user.email);
 
     // Store tokens securely
     await SecureStore.setItemAsync('accessToken', authResponse.accessToken);
@@ -157,12 +161,7 @@ class AuthService {
     } catch (error) {
       logger.error('Auth', 'Logout API error', error);
     } finally {
-      await offlineService.clearCache();
-      offlineService.setAccountId(null);
-      await SecureStore.deleteItemAsync('accountId');
-      // Clear tokens from secure storage
-      await SecureStore.deleteItemAsync('accessToken');
-      await SecureStore.deleteItemAsync('refreshToken');
+      await this.clearStoredTokens();
     }
   }
 
@@ -209,6 +208,7 @@ class AuthService {
     await SecureStore.deleteItemAsync('accountId');
     await SecureStore.deleteItemAsync('accessToken');
     await SecureStore.deleteItemAsync('refreshToken');
+    setSessionApi();
   }
 
   /**

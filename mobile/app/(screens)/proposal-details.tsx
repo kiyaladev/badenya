@@ -1,3 +1,6 @@
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
+import { proposalStatuses, voteSummary } from '@/utils/proposalDisplay';
+import { formatMoney } from '@/utils/format';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, TextInput } from 'react-native';
 import { useEffect, useState } from 'react';
@@ -8,7 +11,7 @@ import proposalService from '@/services/proposal.service';
 import { useGroupStore } from '@/store/groupStore';
 import { getErrorMessage } from '@/utils/errorHandler';
 import { Icon, Loading, StatusText } from '@/components/ui';
-import type { StatusTone } from '@/components/ui';
+
 import { useThemeStore } from '@/store/themeStore';
 import { getCategoryLabel } from '@/constants/labels';
 
@@ -30,6 +33,7 @@ export default function ProposalDetailsScreen() {
     cancelProposal,
     voteOnProposal,
   } = useProposalStore();
+  const readOnly = useReadOnlyDemo();
   const { user } = useAuthStore();
   const groups = useGroupStore(state => state.groups);
   const fetchGroupById = useGroupStore(state => state.fetchGroupById);
@@ -133,7 +137,10 @@ export default function ProposalDetailsScreen() {
     return (
       <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
         <Icon name="times-circle" size={48} color={colors.inkMuted} />
-        <Text className="text-gray-800 dark:text-gray-100 text-xl font-semibold mb-2">
+        <Text
+          accessibilityRole="header"
+          className="text-gray-800 dark:text-gray-100 text-xl font-semibold mb-2"
+        >
           Proposition introuvable
         </Text>
         <TouchableOpacity
@@ -148,26 +155,7 @@ export default function ProposalDetailsScreen() {
 
   const proposal = currentProposal;
 
-  const getStatusTone = (): StatusTone => {
-    switch (proposal.status) {
-      case 'approved':
-      case 'executed':
-        return 'success';
-      case 'pending':
-        return 'warning';
-      case 'rejected':
-        return 'danger';
-      default:
-        return 'neutral';
-    }
-  };
-
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: proposal.currency || 'XOF',
-    }).format(amount);
-  };
+  const stats = voteSummary(proposal);
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('fr-FR', {
@@ -210,25 +198,13 @@ export default function ProposalDetailsScreen() {
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-5 mb-4">
           <View className="flex-row items-start justify-between mb-4">
             <View className="flex-1 mr-2">
-              <Text className="text-gray-900 dark:text-gray-50 text-2xl font-semibold mb-2">
+              <Text
+                accessibilityRole="header"
+                className="text-gray-900 dark:text-gray-50 text-2xl font-semibold mb-2"
+              >
                 {proposal.title}
               </Text>
-              <StatusText
-                tone={getStatusTone()}
-                label={
-                  proposal.status === 'approved'
-                    ? 'Approuvée'
-                    : proposal.status === 'pending'
-                      ? 'En attente'
-                      : proposal.status === 'rejected'
-                        ? 'Rejetée'
-                        : proposal.status === 'expired'
-                          ? 'Expirée'
-                          : proposal.status === 'executed'
-                            ? 'Exécutée'
-                            : proposal.status
-                }
-              />
+              <StatusText {...proposalStatuses[proposal.status]} />
             </View>
           </View>
 
@@ -236,7 +212,7 @@ export default function ProposalDetailsScreen() {
           <View className="border-t border-gray-200 dark:border-gray-700 pt-4 mb-4">
             <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Montant demandé</Text>
             <Text className="text-gray-900 dark:text-gray-50 text-3xl font-semibold tabular-nums">
-              {formatAmount(proposal.amount)}
+              {formatMoney(proposal.amount, proposal.currency)}
             </Text>
           </View>
 
@@ -256,9 +232,12 @@ export default function ProposalDetailsScreen() {
         </View>
 
         {/* Voting Results */}
-        {proposal.result && (
+        {(proposal.result || stats.totalVotes > 0) && (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
-            <Text className="text-gray-800 dark:text-gray-100 text-lg font-semibold mb-4">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-800 dark:text-gray-100 text-lg font-semibold mb-4"
+            >
               Résultats du vote
             </Text>
 
@@ -268,17 +247,17 @@ export default function ProposalDetailsScreen() {
                 [
                   {
                     label: 'Pour',
-                    value: proposal.result.votesFor,
+                    value: stats.votesFor,
                     dot: 'bg-primary-600 dark:bg-primary-400',
                   },
                   {
                     label: 'Contre',
-                    value: proposal.result.votesAgainst,
+                    value: stats.votesAgainst,
                     dot: 'bg-gray-600 dark:bg-gray-400',
                   },
                   {
                     label: 'Abstentions',
-                    value: proposal.result.votesAbstain,
+                    value: stats.votesAbstain,
                     // Abstentions en `border` : contour pour que le point reste visible sur fond blanc.
                     dot: 'bg-gray-200 border border-gray-300 dark:bg-gray-700 dark:border-gray-600',
                   },
@@ -301,15 +280,15 @@ export default function ProposalDetailsScreen() {
               {(
                 [
                   {
-                    value: proposal.result.votesFor,
+                    value: stats.votesFor,
                     className: 'bg-primary-600 dark:bg-primary-400',
                   },
                   {
-                    value: proposal.result.votesAgainst,
+                    value: stats.votesAgainst,
                     className: 'bg-gray-600 dark:bg-gray-400',
                   },
                   {
-                    value: proposal.result.votesAbstain,
+                    value: stats.votesAbstain,
                     className: 'bg-gray-200 dark:bg-gray-700',
                   },
                 ] as const
@@ -318,21 +297,25 @@ export default function ProposalDetailsScreen() {
                   key={index}
                   className={`h-full ${segment.className}`}
                   style={{
-                    width: `${(segment.value / Math.max(1, proposal.result!.totalVotes)) * 100}%`,
+                    width: `${(segment.value / Math.max(1, stats.totalVotes)) * 100}%`,
                   }}
                 />
               ))}
             </View>
             <Text className="text-gray-600 dark:text-gray-300 text-sm text-center tabular-nums">
-              {proposal.result.totalVotes} vote(s) • {proposal.result.participationRate.toFixed(0)}%
-              de participation
+              {stats.totalVotes} vote{stats.totalVotes > 1 ? 's' : ''}
+              {stats.participationRate !== undefined &&
+                ` • ${stats.participationRate.toFixed(0)} % de participation`}
             </Text>
           </View>
         )}
 
         {/* Details */}
         <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
-          <Text className="text-gray-800 dark:text-gray-100 text-lg font-semibold mb-3">
+          <Text
+            accessibilityRole="header"
+            className="text-gray-800 dark:text-gray-100 text-lg font-semibold mb-3"
+          >
             Détails
           </Text>
 
@@ -382,7 +365,7 @@ export default function ProposalDetailsScreen() {
         </View>
 
         {/* Actions */}
-        {(canVote || canExecute || canCancel || canClose) && (
+        {!readOnly && (canVote || canExecute || canCancel || canClose) && (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
             {canClose && (
               <TouchableOpacity

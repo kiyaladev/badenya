@@ -35,13 +35,24 @@ describe('Session refresh transport failures', () => {
   const request = client.interceptors.request.use.mock.calls[0][0] as (
     config: InternalAxiosRequestConfig
   ) => Promise<InternalAxiosRequestConfig>;
-  const handleError = client.interceptors.response.use.mock.calls[0][1];
+  const [onSuccess, handleError] = client.interceptors.response.use.mock.calls[0];
   beforeEach(() => {
     jest.clearAllMocks();
     (offlineService.isOnline as jest.Mock).mockResolvedValue(true);
     (offlineService.getAccountId as jest.Mock).mockReturnValue('A');
     (offlineService.getAccountVersion as jest.Mock).mockReturnValue(0);
   });
+  it('never stores or reuses report blobs in the offline JSON cache', async () => {
+    const config = { method: 'get', responseType: 'blob', url: '/groups/g/reports/pdf' };
+    const response = { config, data: {} };
+    await expect(onSuccess(response)).resolves.toBe(response);
+    expect(offlineService.cacheResponse).not.toHaveBeenCalled();
+    (offlineService.isOnline as jest.Mock).mockResolvedValue(false);
+    const error = { config };
+    await expect(handleError(error)).rejects.toBe(error);
+    expect(offlineService.getCachedResponse).not.toHaveBeenCalled();
+  });
+
   it('preserves credentials when refresh fails without an HTTP response', async () => {
     (tokenStorage.getItemAsync as jest.Mock).mockImplementation(async (key: string) =>
       key === 'accessToken' ? 'expired.token.value' : 'refresh'
