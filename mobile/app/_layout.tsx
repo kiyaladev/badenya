@@ -17,6 +17,8 @@ import { Icon } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
 import { useOfflineStore } from '@/store/offlineStore';
 import { useThemeStore } from '@/store/themeStore';
+import { useGroupStore } from '@/store/groupStore';
+import { useNotificationStore } from '@/store/notificationStore';
 import pushNotificationService from '@/services/push-notification.service';
 import offlineService from '@/services/offline.service';
 import logger from '@/services/logger';
@@ -122,17 +124,29 @@ function RootLayoutNav() {
     return unsubscribe;
   }, [setConnected]);
 
-  // Check auth status when app returns to foreground
+  // Check auth status when app returns to foreground and refresh shared data.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', nextAppState => {
       if (nextAppState === 'active' && isAuthenticated) {
         checkAuth().catch(() => {
           // Token expired or invalid — user will be logged out by checkAuth
         });
+        void useGroupStore.getState().fetchGroups({ silent: true });
+        void useNotificationStore.getState().fetchNotifications();
       }
     });
     return () => subscription.remove();
   }, [isAuthenticated, checkAuth, user]);
+
+  // Keep notifications, balances and members fresh without a manual reload.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const timer = setInterval(() => {
+      void useNotificationStore.getState().fetchNotifications();
+      void useGroupStore.getState().fetchGroups({ silent: true });
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     // Register for push notifications when user is authenticated
@@ -144,14 +158,15 @@ function RootLayoutNav() {
 
     // Setup notification listeners
     notificationListener.current = pushNotificationService.addNotificationReceivedListener(
-      _notification => {
-        // Notification received in foreground
-        // You can handle the notification here if needed
+      () => {
+        // A push arrived while the app is open: refresh the in-app list immediately.
+        void useNotificationStore.getState().fetchNotifications();
       }
     );
 
     responseListener.current = pushNotificationService.addNotificationResponseListener(response => {
       // Notification tapped by user
+      void useNotificationStore.getState().fetchNotifications();
 
       // Navigate to relevant screen based on notification data
       const data = response.notification.request.content.data;

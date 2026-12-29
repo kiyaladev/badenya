@@ -305,7 +305,7 @@ export default function GroupsScreen() {
                 <Text className="text-gray-600 dark:text-gray-300 text-xs mb-3">
                   Vous avez reçu un code d'invitation d'un proche ou d'un collègue ?
                 </Text>
-                <View className="flex-row flex-wrap gap-2">
+                <View className="flex-row items-stretch gap-2">
                   <TextInput
                     accessibilityLabel="Code d’invitation"
                     value={inviteCode}
@@ -313,12 +313,12 @@ export default function GroupsScreen() {
                     placeholder="Ex: 8F2A9C"
                     placeholderTextColor={colors.placeholder}
                     autoCapitalize="characters"
-                    className="grow shrink basis-36 min-w-0 bg-white dark:bg-gray-800 px-3 py-2.5 rounded-control text-sm font-semibold uppercase text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700"
+                    className="flex-1 min-w-0 bg-white dark:bg-gray-800 px-3 py-2.5 rounded-control text-sm font-semibold uppercase text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700"
                   />
                   <TouchableOpacity
                     onPress={handleJoinByCode}
                     accessibilityRole="button"
-                    className="bg-primary-600 grow px-4 py-3 rounded-control items-center justify-center"
+                    className="bg-primary-600 shrink-0 px-4 py-3 rounded-control items-center justify-center"
                   >
                     <Text className="text-white font-semibold text-sm">Valider</Text>
                   </TouchableOpacity>

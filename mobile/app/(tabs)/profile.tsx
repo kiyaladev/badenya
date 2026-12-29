@@ -451,7 +451,7 @@ export default function ProfileScreen() {
               <Switch
                 testID="biometric-switch"
                 value={biometricsEnabled}
-                disabled={!biometricsAvailable}
+                disabled={readOnly || !biometricsAvailable}
                 onValueChange={handleBiometricToggle}
                 trackColor={switchTrack}
                 thumbColor={colors.onAccent}

@@ -1,4 +1,5 @@
 import api from './api';
+import { getActiveMemberCount } from '../utils/members';
 
 export interface DashboardStats {
   totalUsers: number;
@@ -39,6 +40,7 @@ export interface Group {
   type: string;
   balance: number;
   currency: string;
+  memberCount?: number;
   members: GroupMember[];
   stats?: { totalContributions: number; totalExpenses: number; totalTransactions?: number; activeProposals?: number };
   isActive: boolean;
@@ -91,14 +93,19 @@ class AdminService {
   }
 
   // Groups Management
+  private normalizeGroup(group: Group): Group {
+    return { ...group, memberCount: getActiveMemberCount(group.members) };
+  }
+
   async getAllGroups(params?: { page?: number; limit?: number; type?: string; search?: string }): Promise<{ groups: Group[]; total: number }> {
     const response = await api.get('/admin/groups', { params });
-    return response.data.data;
+    const data = response.data.data;
+    return { ...data, groups: (data.groups || []).map((group: Group) => this.normalizeGroup(group)) };
   }
 
   async getGroupById(id: string): Promise<Group> {
     const response = await api.get(`/admin/groups/${id}`);
-    return response.data.data.group;
+    return this.normalizeGroup(response.data.data.group);
   }
 
   async archiveGroup(id: string): Promise<void> {

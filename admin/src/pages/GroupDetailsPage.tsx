@@ -11,6 +11,7 @@ import adminService, { type Group } from '../services/adminService';
 import { getErrorMessage } from '../utils/errorHandler';
 import AdminLayout from '../components/AdminLayout';
 import { useArchiveGroupAction } from '../hooks/useAdminActions';
+import { getActiveMembers } from '../utils/members';
 
 export default function GroupDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -52,6 +53,7 @@ export default function GroupDetailsPage() {
   });
 
   const getGroupTypeLabel = (type: string) => groupTypeLabels[type] || type;
+  const activeMembers = group ? getActiveMembers(group.members) : [];
 
   return (
     <AdminLayout subtitle="Détails du groupe">
@@ -101,7 +103,7 @@ export default function GroupDetailsPage() {
                   </div>
                   <div>
                     <dt className="text-sm text-ink-muted">Nombre de membres</dt>
-                    <dd className="tabular mt-1 text-2xl font-semibold text-ink">{group.members?.length || 0}</dd>
+                    <dd className="tabular mt-1 text-2xl font-semibold text-ink">{activeMembers.length}</dd>
                   </div>
                   <div>
                     <dt className="text-sm text-ink-muted">Type de groupe</dt>
@@ -124,10 +126,10 @@ export default function GroupDetailsPage() {
             <div className="grid gap-6 lg:grid-cols-3">
               {/* Members Section */}
               <section className={`${ui.card} lg:col-span-2`}>
-                <h3 className={`${ui.sectionTitle} border-b border-border px-5 py-3`}>Membres (<span className="tabular">{group.members?.length || 0}</span>)</h3>
-                {group.members && group.members.length > 0 ? (
+                <h3 className={`${ui.sectionTitle} border-b border-border px-5 py-3`}>Membres (<span className="tabular">{activeMembers.length}</span>)</h3>
+                {activeMembers.length > 0 ? (
                   <ul className="divide-y divide-border">
-                    {group.members.map((member, index: number) => (
+                    {activeMembers.map((member, index: number) => (
                       <li key={typeof member.userId === 'object' ? member.userId?._id : `member-${index}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                         <div className="flex min-w-0 items-center gap-3">
                           <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-sm font-medium text-ink-muted">
@@ -157,7 +159,7 @@ export default function GroupDetailsPage() {
                 <dl className="divide-y divide-border">
                   <div className="flex items-baseline justify-between gap-4 px-5 py-3"><dt className="text-sm text-ink-muted">Cotisations validées</dt><dd className="tabular text-right text-sm font-medium whitespace-nowrap text-ink">{formatAmount(group.stats?.totalContributions || 0, group.currency)}</dd></div>
                   <div className="flex items-baseline justify-between gap-4 px-5 py-3"><dt className="text-sm text-ink-muted">Dépenses validées</dt><dd className="tabular text-right text-sm font-medium whitespace-nowrap text-ink">{formatAmount(group.stats?.totalExpenses || 0, group.currency)}</dd></div>
-                  <div className="flex items-baseline justify-between gap-4 px-5 py-3"><dt className="text-sm text-ink-muted">Membres actifs</dt><dd className="tabular text-right text-sm font-medium text-ink">{group.members.filter(member => !member.status || member.status === 'active').length}</dd></div>
+                  <div className="flex items-baseline justify-between gap-4 px-5 py-3"><dt className="text-sm text-ink-muted">Membres actifs</dt><dd className="tabular text-right text-sm font-medium text-ink">{activeMembers.length}</dd></div>
                   <div className="flex items-baseline justify-between gap-4 px-5 py-3"><dt className="text-sm text-ink-muted">Propositions ouvertes</dt><dd className="tabular text-right text-sm font-medium text-ink">{group.stats?.activeProposals || 0}</dd></div>
                 </dl>
               </section>

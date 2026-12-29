@@ -23,7 +23,7 @@ const tw = {
   logo: 'mb-6',
   title: 'text-gray-900 dark:text-gray-100 text-2xl font-semibold mb-1',
   subtitle: 'text-gray-600 dark:text-gray-300 text-base',
-  formCard: 'flex-1 bg-white dark:bg-gray-950 px-6 pt-2',
+  formCard: 'flex-1 w-full max-w-[560px] self-center bg-white dark:bg-gray-950 px-6 pt-2',
   button: 'mt-2 mb-5',
   loginLink: 'flex-row justify-center items-center mb-8',
   loginPrompt: 'text-gray-600 dark:text-gray-300 text-[15px]',
@@ -52,7 +52,14 @@ export default function RegisterScreen() {
   const { register, isLoading, clearError } = useAuthStore();
   const colors = useThemeStore(state => state.colors);
   // En-tête sobre (plus de dégradé) : seul le retrait du haut dépend de la zone sûre.
-  const headerStyle = { paddingTop: insets.top + 40, paddingBottom: 28, paddingHorizontal: 24 };
+  const headerStyle = {
+    paddingTop: insets.top + 40,
+    paddingBottom: 28,
+    paddingHorizontal: 24,
+    width: '100%' as const,
+    maxWidth: 560,
+    alignSelf: 'center' as const,
+  };
 
   const validateForm = () => {
     let valid = true;

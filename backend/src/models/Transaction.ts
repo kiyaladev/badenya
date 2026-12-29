@@ -18,6 +18,7 @@ export interface ITransaction extends Document {
     provider?: string;
     reference?: string;
   };
+  paymentReferenceCanonical?: string;
   status: "pending" | "completed" | "failed" | "cancelled";
   metadata?: {
     proposalId?: mongoose.Types.ObjectId;
@@ -93,8 +94,9 @@ const TransactionSchema: Schema = new Schema(
         enum: ["cash", "mobile_money", "bank_transfer", "card"],
       },
       provider: String,
-      reference: String,
+      reference: { type: String, maxlength: 120 },
     },
+    paymentReferenceCanonical: { type: String, maxlength: 120 },
     status: {
       type: String,
       enum: ["pending", "completed", "failed", "cancelled"],
@@ -150,6 +152,20 @@ TransactionSchema.index(
   {
     unique: true,
     partialFilterExpression: { idempotencyKey: { $type: "string" } },
+  },
+);
+// Legacy records may contain duplicate provider references. Only new or newly
+// validated transactions receive this canonical field; historical data stays intact.
+// Every completion with a provider reference is uniquely protected within its group.
+TransactionSchema.index(
+  { groupId: 1, paymentReferenceCanonical: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      type: "contribution",
+      status: "completed",
+      paymentReferenceCanonical: { $type: "string" },
+    },
   },
 );
 // Indexes

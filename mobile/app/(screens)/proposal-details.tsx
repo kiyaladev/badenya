@@ -86,9 +86,13 @@ export default function ProposalDetailsScreen() {
           text: 'Effectuer',
           onPress: async () => {
             try {
+              const groupId = currentProposal?.groupId;
               await executeProposal(id!);
+              await Promise.all([
+                loadProposal(),
+                groupId ? fetchGroupById(groupId) : Promise.resolve(),
+              ]);
               Alert.alert('Succès', 'Dépense effectuée');
-              loadProposal();
             } catch (err: unknown) {
               // Shows the API message (e.g. financial storage unavailable)
               // instead of axios' generic "Request failed with status code".

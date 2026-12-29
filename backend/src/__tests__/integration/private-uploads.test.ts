@@ -146,6 +146,7 @@ it("rejects foreign attachments, retains referenced receipts and removes abandon
   await request(f.app)
     .post(`/api/v1/groups/${f.groupId}/transactions`)
     .set(f.auth())
+    .set("Idempotency-Key", "invalid-receipt")
     .send({
       type: "contribution",
       amount: 10,
@@ -155,6 +156,7 @@ it("rejects foreign attachments, retains referenced receipts and removes abandon
   await request(f.app)
     .post(`/api/v1/groups/${f.groupId}/transactions`)
     .set(f.auth())
+    .set("Idempotency-Key", "valid-receipt")
     .send({
       type: "contribution",
       amount: 10,
@@ -221,6 +223,7 @@ it("rejects receipts for another group and revokes signed links on session chang
   await request(f.app)
     .post(`/api/v1/groups/${other.id}/transactions`)
     .set(f.auth())
+    .set("Idempotency-Key", "foreign-receipt")
     .send({
       type: "contribution",
       amount: 10,

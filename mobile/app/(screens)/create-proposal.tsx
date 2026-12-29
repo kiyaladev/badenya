@@ -1,4 +1,5 @@
-import { formatMoney } from '@/utils/format';
+import { amountError, formatMoney, parseAmountValue } from '@/utils/format';
+import { getErrorMessage } from '@/utils/errorHandler';
 import { Alert } from '@/services/dialog.service';
 import { View, Text, ScrollView, TouchableOpacity, Keyboard } from 'react-native';
 import { useState, useEffect } from 'react';
@@ -65,15 +66,12 @@ export default function CreateProposalScreen() {
       newErrors.description = 'Expliquez brièvement à quoi servira la dépense';
     }
 
-    if (!formData.amount) {
-      newErrors.amount = 'Le montant est requis';
-    } else {
-      const amount = parseFloat(formData.amount);
-      if (isNaN(amount) || amount <= 0) {
-        newErrors.amount = 'Le montant doit être un nombre positif';
-      } else if (amount > 100_000_000) {
-        newErrors.amount = 'Le montant ne peut pas dépasser 100 000 000 XOF';
-      }
+    const currency = group?.currency || 'XOF';
+    const amountValidationError = amountError(formData.amount, currency);
+    if (amountValidationError) {
+      newErrors.amount = amountValidationError;
+    } else if (parseAmountValue(formData.amount) > 100_000_000) {
+      newErrors.amount = `Le montant ne peut pas dépasser 100 000 000 ${currency}`;
     }
 
     setErrors(newErrors);
@@ -96,7 +94,7 @@ export default function CreateProposalScreen() {
       await createProposal(selectedGroupId, {
         title: formData.title.trim(),
         description: formData.description.trim(),
-        amount: parseFloat(formData.amount),
+        amount: parseAmountValue(formData.amount),
         category: formData.category,
         recipient: formData.recipientName.trim()
           ? { name: formData.recipientName.trim() }
@@ -110,8 +108,7 @@ export default function CreateProposalScreen() {
         },
       ]);
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      Alert.alert('Erreur', error.message || 'Impossible de créer la proposition');
+      Alert.alert('Erreur', getErrorMessage(err, 'Impossible de créer la proposition'));
     }
   };
 

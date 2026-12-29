@@ -319,6 +319,7 @@ it("paginates actual transactions and preserves the group currency", async () =>
   const created = await request(app)
     .post(`/api/v1/groups/${groupId}/transactions`)
     .set(auth())
+    .set("Idempotency-Key", "fixture-currency-cash")
     .send({ type: "contribution", amount: 10 })
     .expect(201);
   expect(created.body.data.transaction.currency).toBe("EUR");

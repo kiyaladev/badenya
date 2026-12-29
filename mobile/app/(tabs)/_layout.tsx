@@ -42,15 +42,16 @@ export default function TabLayout() {
             backgroundColor: colors.card,
             borderTopWidth: 1,
             borderTopColor: colors.border,
-            paddingTop: 8,
+            paddingTop: 6,
             paddingBottom: bottom,
-            height: 60 + bottom,
+            height: 64 + bottom,
             // Charte : bordure 1 px, pas d'ombre.
             elevation: 0,
             shadowOpacity: 0,
           },
           tabBarLabelStyle: {
             fontSize: 12,
+            lineHeight: 16,
             fontWeight: '500',
             marginTop: 2,
           },

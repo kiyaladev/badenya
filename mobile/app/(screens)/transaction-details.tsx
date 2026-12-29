@@ -68,9 +68,13 @@ export default function TransactionDetailsScreen() {
         text: 'Confirmer',
         onPress: async () => {
           try {
+            const groupId = currentTransaction?.groupId;
             await verifyTransaction(id!);
+            await Promise.all([
+              loadTransaction(),
+              groupId ? fetchGroupById(groupId) : Promise.resolve(),
+            ]);
             Alert.alert('Succès', 'Réception confirmée');
-            loadTransaction();
           } catch (err: unknown) {
             // Shows the API message (e.g. financial storage unavailable)
             // instead of axios' generic "Request failed with status code".
@@ -89,7 +93,9 @@ export default function TransactionDetailsScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
+            const groupId = currentTransaction?.groupId;
             await cancelTransaction(id!);
+            if (groupId) await fetchGroupById(groupId);
             Alert.alert('Succès', 'Transaction annulée', [
               {
                 text: 'OK',
@@ -97,8 +103,7 @@ export default function TransactionDetailsScreen() {
               },
             ]);
           } catch (err: unknown) {
-            const error = err as { message?: string };
-            Alert.alert('Erreur', error.message || "Impossible d'annuler la transaction");
+            Alert.alert('Erreur', getErrorMessage(err, "Impossible d'annuler la transaction"));
           }
         },
       },

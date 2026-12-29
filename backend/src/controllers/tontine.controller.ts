@@ -6,7 +6,13 @@ import TontineCycle from "../models/TontineCycle";
 import TontineSchedule, { Round } from "../models/TontineSchedule";
 import { AuthRequest } from "../middleware/auth";
 import { activeMember, entityId } from "../utils/membership";
-import { atomic, account, BusinessError } from "../services/financial.service";
+import {
+  atomic,
+  account,
+  assertAmountPrecision,
+  notifyFinancialCommit,
+  BusinessError,
+} from "../services/financial.service";
 const failure = (res: Response, error: unknown) => {
   if (error instanceof BusinessError)
     res
@@ -106,6 +112,8 @@ export async function putSchedule(req: Request, res: Response) {
       body.potAmount <= 0
     )
       throw new BusinessError(400, "Fréquence et montants positifs requis");
+    assertAmountPrecision(group.currency, body.contributionAmount);
+    assertAmountPrecision(group.currency, body.potAmount);
     if (
       !Array.isArray(body.rounds) ||
       body.rounds.length === 0 ||
@@ -172,6 +180,21 @@ export async function putSchedule(req: Request, res: Response) {
         status: "upcoming",
       };
     });
+    // The round order defines the payout order: dates follow the order,
+    // never the reverse, when beneficiaries are reorganised.
+    const editable = rounds.filter((r) => r.status !== "completed");
+    const dates = editable.map((r) => r.payoutDate).sort();
+    editable.forEach((round, index) => {
+      round.payoutDate = dates[index];
+    });
+    for (let index = 1; index < rounds.length; index++)
+      if (rounds[index].payoutDate < rounds[index - 1].payoutDate)
+        throw new BusinessError(
+          409,
+          "Les dates des tours doivent suivre l’ordre du calendrier",
+        );
+    for (const round of editable)
+      assertAmountPrecision(group.currency, round.potAmount);
     if (
       existing &&
       existing.rounds.some(
@@ -256,7 +279,12 @@ export async function payout(req: Request, res: Response) {
       await saved.save({ session });
       return saved;
     });
-    res.json({ status: "success", data: { schedule } });
+    notifyFinancialCommit();
+    // The disbursement changed the balance: return the committed one.
+    const group = await Group.findById(req.params.id).select(
+      "balance currency stats",
+    );
+    res.json({ status: "success", data: { schedule, group } });
   } catch (error) {
     failure(res, error);
   }

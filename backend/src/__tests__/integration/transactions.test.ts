@@ -34,6 +34,7 @@ it("creates, filters, validates and records the responsible person exactly once"
   const created = await request(fixture.app)
     .post(`/api/v1/groups/${fixture.groupId}/transactions`)
     .set(fixture.auth())
+    .set("Idempotency-Key", "cash-fixture-50")
     .send({ type: "contribution", amount: 50 })
     .expect(201);
   const id = created.body.data.transaction._id;

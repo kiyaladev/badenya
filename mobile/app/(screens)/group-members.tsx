@@ -5,7 +5,11 @@ import { useState, useEffect } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { useGroupStore } from '@/store/groupStore';
 import { useAuthStore } from '@/store/authStore';
-import groupService, { GroupMember } from '@/services/group.service';
+import groupService, {
+  GroupMember,
+  getActiveMembers,
+} from '@/services/group.service';
+import { getErrorMessage } from '@/utils/errorHandler';
 import userService, { User } from '@/services/user.service';
 import { shareGroupInvite } from '@/utils/shareInvite';
 import { Button, Icon, Loading } from '@/components/ui';
@@ -30,8 +34,9 @@ export default function GroupMembersScreen() {
   const colors = useThemeStore(state => state.colors);
 
   const group = groups.find(g => g._id === groupId);
+  const activeMembers = group ? getActiveMembers(group.members) : [];
   const currentUserId = user?._id || user?.id;
-  const currentRole = group?.members.find(m => m.userId === currentUserId)?.role;
+  const currentRole = activeMembers.find(m => m.userId === currentUserId)?.role;
   const isCurrentUserAdmin = !readOnly && currentRole === 'admin';
   const canManageMembers = !readOnly && (currentRole === 'admin' || currentRole === 'treasurer');
 
@@ -77,8 +82,8 @@ export default function GroupMembersScreen() {
     try {
       const results = await userService.searchUsers(searchQuery.trim());
 
-      // Filter out users who are already members
-      const existingMemberIds = new Set(group?.members.map(m => m.userId) || []);
+      // Filter out users who are already active members
+      const existingMemberIds = new Set(activeMembers.map(m => m.userId));
       const filteredResults = results.filter(result => !existingMemberIds.has(result._id));
 
       setSearchResults(filteredResults);
@@ -130,8 +135,7 @@ export default function GroupMembersScreen() {
         `${count} membre${count > 1 ? 's' : ''} ajouté${count > 1 ? 's' : ''} avec succès`
       );
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      Alert.alert('Erreur', error.message || "Impossible d'ajouter les membres");
+      Alert.alert('Erreur', getErrorMessage(err, "Impossible d'ajouter les membres"));
     } finally {
       setIsAdding(false);
     }
@@ -178,8 +182,7 @@ export default function GroupMembersScreen() {
         await groupService.updateMemberRole(groupId!, member.userId, role);
         await fetchGroups();
       } catch (err: unknown) {
-        const error = err as { message?: string };
-        Alert.alert('Erreur', error.message || 'Impossible de mettre à jour le rôle');
+        Alert.alert('Erreur', getErrorMessage(err, 'Impossible de mettre à jour le rôle'));
       }
     };
     const roleOptions = (['admin', 'treasurer', 'member'] as const)
@@ -206,8 +209,7 @@ export default function GroupMembersScreen() {
                     await fetchGroups();
                     Alert.alert('Succès', 'Membre retiré avec succès');
                   } catch (err: unknown) {
-                    const error = err as { message?: string };
-                    Alert.alert('Erreur', error.message || 'Impossible de retirer le membre');
+                    Alert.alert('Erreur', getErrorMessage(err, 'Impossible de retirer le membre'));
                   }
                 },
               },
@@ -270,12 +272,12 @@ export default function GroupMembersScreen() {
           accessibilityRole="header"
           className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
         >
-          Membres ({group.members.length})
+          Membres ({activeMembers.length})
         </Text>
 
-        {group.members.length > 0 ? (
+        {activeMembers.length > 0 ? (
           <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control overflow-hidden">
-            {group.members.map((member, index) => {
+            {activeMembers.map((member, index) => {
               const isActionable = isCurrentUserAdmin && member.userId !== currentUserId;
               const badgeStyle = getRoleBadgeStyle(member.role);
               return (
@@ -284,7 +286,7 @@ export default function GroupMembersScreen() {
                   onPress={() => isActionable && handleMemberAction(member)}
                   disabled={!isActionable}
                   className={`flex-row items-center px-4 py-4 ${
-                    index !== group.members.length - 1
+                    index !== activeMembers.length - 1
                       ? 'border-b border-gray-200 dark:border-gray-700'
                       : ''
                   } ${isActionable ? 'active:bg-gray-50 dark:active:bg-gray-700' : ''}`}

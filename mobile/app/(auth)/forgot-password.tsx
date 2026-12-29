@@ -12,12 +12,13 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import authService from '@/services/auth.service';
+import { getErrorMessage } from '@/utils/errorHandler';
 import { Button, Input, Icon } from '@/components/ui';
 import { useThemeStore } from '@/store/themeStore';
 
 // Shared NativeWind classes for the auth form screens (also used by reset-password).
 export const authForm = {
-  success: 'flex-1 bg-white dark:bg-gray-950 px-6 justify-center items-center',
+  success: 'flex-1 w-full max-w-[560px] self-center bg-white dark:bg-gray-950 px-6 justify-center items-center',
   successIcon: 'items-center justify-center mb-6',
   successTitle: 'text-2xl font-semibold text-gray-900 dark:text-gray-50 mb-2.5',
   successText: 'text-[15px] text-gray-600 dark:text-gray-300 text-center mb-8 leading-[22px]',
@@ -29,7 +30,7 @@ export const authForm = {
   logo: 'mb-6',
   title: 'text-gray-900 dark:text-gray-100 text-2xl font-semibold mb-1',
   subtitle: 'text-gray-600 dark:text-gray-300 text-base',
-  formCard: 'flex-1 bg-white dark:bg-gray-950 px-6 pt-2',
+  formCard: 'flex-1 w-full max-w-[560px] self-center bg-white dark:bg-gray-950 px-6 pt-2',
   description: 'text-sm text-gray-600 dark:text-gray-300 mb-5 leading-5',
   submitButton: 'mt-2 mb-6',
   footer: 'items-center',
@@ -41,6 +42,9 @@ export const authHeaderStyle = (top: number) => ({
   paddingTop: top + 20,
   paddingBottom: 28,
   paddingHorizontal: 24,
+  width: '100%' as const,
+  maxWidth: 560,
+  alignSelf: 'center' as const,
 });
 
 export default function ForgotPasswordScreen() {
@@ -76,10 +80,9 @@ export default function ForgotPasswordScreen() {
       await authService.forgotPassword(email.trim());
       setEmailSent(true);
     } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
       Alert.alert(
         'Erreur',
-        errorObj.response?.data?.message || 'Une erreur est survenue. Veuillez réessayer.'
+        getErrorMessage(err, 'Une erreur est survenue. Veuillez réessayer.')
       );
     } finally {
       setIsLoading(false);

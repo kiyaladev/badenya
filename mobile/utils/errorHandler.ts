@@ -22,5 +22,7 @@ export function getErrorMessage(
   }
   if (status === 403 && (technical || /unauthori[sz]ed|forbidden/i.test(String(message))))
     return 'Votre compte ne permet pas cette action.';
+  if (status === 503 && technical)
+    return 'Service temporairement indisponible. Veuillez réessayer plus tard.';
   return technical ? defaultMessage : message;
 }

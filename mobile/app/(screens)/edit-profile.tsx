@@ -1,4 +1,5 @@
 import { Alert } from '@/services/dialog.service';
+import { getErrorMessage } from '@/utils/errorHandler';
 import { View, Text, ScrollView, TouchableOpacity, Image, Keyboard } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -122,8 +123,7 @@ export default function EditProfileScreen() {
         },
       ]);
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      Alert.alert('Erreur', error.message || 'Impossible de mettre à jour le profil');
+      Alert.alert('Erreur', getErrorMessage(err, 'Impossible de mettre à jour le profil'));
     } finally {
       setLoading(false);
     }

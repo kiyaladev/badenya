@@ -283,7 +283,7 @@ export class AIService {
 
     return {
       groupType: group.type,
-      memberCount: group.members.length,
+      memberCount: group.members.filter((m) => m.status === "active").length,
       contributionAmount: group.contributionSettings.amount,
       contributionFrequency: group.contributionSettings.frequency,
       currentBalance: group.balance,
@@ -392,7 +392,7 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte supplémentaire.`;
     return `Tu es un conseiller financier expert en épargne collaborative.
 
 Groupe: "${group.name}" (${group.type})
-- Membres: ${group.members.length}
+- Membres: ${group.members.filter((m) => m.status === "active").length}
 - Balance: ${group.balance} ${group.currency}
 - Cotisation: ${group.contributionSettings.amount} ${group.currency}
 

@@ -20,6 +20,19 @@ export async function enqueueEvent(
     { upsert: true, session },
   );
 }
+let delivering = false;
+
+/** Run the outbox right after a commit instead of waiting for the next tick. */
+export async function flushEvents() {
+  if (delivering) return;
+  delivering = true;
+  try {
+    await deliverEvents();
+  } finally {
+    delivering = false;
+  }
+}
+
 export async function deliverEvents() {
   const now = new Date();
   const events = await DomainEvent.find({

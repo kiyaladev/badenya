@@ -5,6 +5,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTransactionStore } from '@/store/transactionStore';
 import { useGroupStore } from '@/store/groupStore';
+import { getErrorMessage } from '@/utils/errorHandler';
+import { amountError, parseAmountValue } from '@/utils/format';
 import { Button, Icon, Input, EmptyState, Loading } from '@/components/ui';
 import type { IconName } from '@/components/ui/Icon';
 import {
@@ -25,7 +27,8 @@ type PaymentMethodType = 'cash' | 'mobile_money' | 'bank_transfer';
 export default function AddContributionScreen() {
   const router = useRouter();
   const { groupId: routeGroupId } = useLocalSearchParams<{ groupId?: string }>();
-  const { createTransaction, isLoading: isSubmitting } = useTransactionStore();
+  const { createTransaction, fetchGroupTransactions, isLoading: isSubmitting } =
+    useTransactionStore();
   const { groups, fetchGroups, isLoading: isGroupsLoading } = useGroupStore();
 
   const colors = useThemeStore(state => state.colors);
@@ -84,12 +87,15 @@ export default function AddContributionScreen() {
       newErrors.group = 'Veuillez sélectionner un groupe';
     }
 
-    if (!formData.amount) {
-      newErrors.amount = 'Le montant est requis';
-    } else if (isNaN(Number(formData.amount)) || Number(formData.amount) <= 0) {
-      newErrors.amount = 'Le montant doit être un nombre positif';
+    const currency = groups.find(group => group._id === selectedGroupId)?.currency || 'XOF';
+    const amountValidationError = amountError(formData.amount, currency);
+    if (amountValidationError) {
+      newErrors.amount = amountValidationError;
     }
 
+    if (formData.paymentMethod !== 'cash' && !formData.mobileReference.trim()) {
+      newErrors.reference = 'La référence du paiement est obligatoire';
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -142,9 +148,14 @@ export default function AddContributionScreen() {
   const handleSubmit = async () => {
     Keyboard.dismiss();
     if (!validateForm()) {
+      const currency = groups.find(group => group._id === selectedGroupId)?.currency || 'XOF';
       const firstError =
         errors.group ||
         errors.amount ||
+        (formData.paymentMethod !== 'cash' && !formData.mobileReference.trim()
+          ? 'La référence du paiement est obligatoire'
+          : undefined) ||
+        amountError(formData.amount, currency) ||
         (!selectedGroupId
           ? 'Veuillez sélectionner un groupe'
           : !formData.amount
@@ -197,14 +208,14 @@ export default function AddContributionScreen() {
       await createTransaction(selectedGroupId, {
         idempotencyKey: draftIdentity.current.key,
         type: 'contribution',
-        amount: Number(formData.amount),
+        amount: parseAmountValue(formData.amount),
         description: formData.description.trim() || undefined,
         paymentMethod: {
           type: formData.paymentMethod,
           provider: formData.paymentMethod === 'mobile_money' ? formData.mobileProvider : undefined,
           reference:
-            formData.paymentMethod === 'mobile_money'
-              ? formData.mobileReference.trim() || undefined
+            formData.paymentMethod !== 'cash'
+              ? formData.mobileReference.trim().toUpperCase() || undefined
               : undefined,
         },
         attachments: uploadedAttachments.length > 0 ? uploadedAttachments : undefined,
@@ -215,6 +226,12 @@ export default function AddContributionScreen() {
         await deleteImageLocally(attachment.uri);
       }
 
+      // Refresh the group and its transactions so the new entry appears immediately.
+      await Promise.all([
+        fetchGroups(),
+        fetchGroupTransactions(selectedGroupId),
+      ]);
+
       Alert.alert('Succès', 'Cotisation enregistrée', [
         {
           text: 'OK',
@@ -222,8 +239,7 @@ export default function AddContributionScreen() {
         },
       ]);
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      Alert.alert('Erreur', error.message || "Impossible d'enregistrer la cotisation");
+      Alert.alert('Erreur', getErrorMessage(err, "Impossible d'enregistrer la cotisation"));
     } finally {
       setIsUploading(false);
     }
@@ -349,7 +365,11 @@ export default function AddContributionScreen() {
             placeholder="Ex: 10000"
             keyboardType="numeric"
             error={errors.amount}
-            rightIcon={<Text className="text-gray-500 dark:text-gray-400 text-sm">XOF</Text>}
+            rightIcon={
+              <Text className="text-gray-500 dark:text-gray-400 text-sm">
+                {selectedGroup?.currency || 'XOF'}
+              </Text>
+            }
           />
         </View>
 
@@ -437,10 +457,27 @@ export default function AddContributionScreen() {
             </View>
 
             <Input
-              label="Référence / ID de transaction Mobile Money (optionnel)"
+              label="Référence / ID de transaction Mobile Money *"
+              error={errors.reference}
               value={formData.mobileReference}
               onChangeText={text => setFormData({ ...formData, mobileReference: text })}
+              maxLength={120}
+              autoCapitalize="characters"
               placeholder="Ex: TXN-984321 ou reçu de transfert"
+            />
+          </View>
+        )}
+
+        {formData.paymentMethod === 'bank_transfer' && (
+          <View className="mb-6">
+            <Input
+              label="Référence du virement bancaire *"
+              value={formData.mobileReference}
+              onChangeText={text => setFormData({ ...formData, mobileReference: text })}
+              maxLength={120}
+              autoCapitalize="characters"
+              placeholder="Ex: référence figurant sur le reçu"
+              error={errors.reference}
             />
           </View>
         )}

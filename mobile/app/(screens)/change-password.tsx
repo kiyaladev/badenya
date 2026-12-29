@@ -1,4 +1,5 @@
 import { Alert } from '@/services/dialog.service';
+import { getErrorMessage } from '@/utils/errorHandler';
 import { View, Text, ScrollView, Keyboard, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -73,8 +74,7 @@ export default function ChangePasswordScreen() {
         },
       ]);
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      Alert.alert('Erreur', error.message || 'Impossible de changer le mot de passe');
+      Alert.alert('Erreur', getErrorMessage(err, 'Impossible de changer le mot de passe'));
     } finally {
       setLoading(false);
     }

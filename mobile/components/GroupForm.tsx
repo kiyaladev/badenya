@@ -6,6 +6,8 @@ import { useGroupStore } from '@/store/groupStore';
 import { useAuthStore } from '@/store/authStore';
 import { useThemeStore } from '@/store/themeStore';
 import { Button, Icon, Input, Loading } from '@/components/ui';
+import { getErrorMessage } from '@/utils/errorHandler';
+import { amountError, parseAmountValue } from '@/utils/format';
 import {
   SUPPORTED_CURRENCIES,
   type ContributionFrequency,
@@ -93,12 +95,13 @@ export default function GroupForm(props: GroupFormProps) {
 
   const validate = (): boolean => {
     const next: Record<string, string> = {};
-    const amount = Number(form.contributionAmount);
     if (!form.name.trim()) next.name = 'Le nom du groupe est requis';
     else if (form.name.trim().length < 3) next.name = 'Le nom doit contenir au moins 3 caractères';
     if (!form.contributionAmount) next.contributionAmount = 'Le montant de cotisation est requis';
-    else if (isNaN(amount) || amount <= 0)
-      next.contributionAmount = 'Le montant doit être un nombre positif';
+    else {
+      const amountValidationError = amountError(form.contributionAmount, form.currency);
+      if (amountValidationError) next.contributionAmount = amountValidationError;
+    }
     if (
       form.frequency === 'custom' &&
       (!Number.isInteger(Number(form.customIntervalDays)) ||
@@ -138,7 +141,7 @@ export default function GroupForm(props: GroupFormProps) {
         await updateGroup(groupId, {
           ...base,
           contributionSettings: {
-            amount: Number(form.contributionAmount),
+            amount: parseAmountValue(form.contributionAmount),
             frequency: form.frequency,
             customIntervalDays:
               form.frequency === 'custom' ? Number(form.customIntervalDays) : undefined,
@@ -153,7 +156,7 @@ export default function GroupForm(props: GroupFormProps) {
           currency: form.currency,
           settings: { isPrivate: form.isPrivate, requireApprovalToJoin: true },
           contributionSettings: {
-            amount: Number(form.contributionAmount),
+            amount: parseAmountValue(form.contributionAmount),
             frequency: form.frequency,
             customIntervalDays:
               form.frequency === 'custom' ? Number(form.customIntervalDays) : undefined,
@@ -165,11 +168,12 @@ export default function GroupForm(props: GroupFormProps) {
       }
       router.back();
     } catch (err: unknown) {
-      const error = err as { message?: string };
       Alert.alert(
         'Erreur',
-        error.message ||
-          (isEdit ? 'Impossible de modifier le groupe' : 'Impossible de créer le groupe')
+        getErrorMessage(
+          err,
+          isEdit ? 'Impossible de modifier le groupe' : 'Impossible de créer le groupe'
+        )
       );
     }
   };
@@ -190,8 +194,7 @@ export default function GroupForm(props: GroupFormProps) {
               await deleteGroup(groupId);
               router.replace('/(tabs)/groups');
             } catch (err: unknown) {
-              const error = err as { message?: string };
-              Alert.alert('Erreur', error.message || 'Impossible d’archiver le groupe');
+              Alert.alert('Erreur', getErrorMessage(err, 'Impossible d’archiver le groupe'));
             } finally {
               setIsArchiving(false);
             }

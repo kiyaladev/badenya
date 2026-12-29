@@ -1,4 +1,8 @@
 import { groupEvent } from "../services/events.service";
+import {
+  assertAmountPrecision,
+  BusinessError,
+} from "../services/financial.service";
 import { entityId } from "../utils/membership";
 import { Request, Response } from "express";
 import { Group, User } from "../models";
@@ -16,6 +20,10 @@ function safeGroup(group: import("../models/Group").IGroup, actor: string) {
     delete data.invitationCode;
     delete data.joinRequests;
   }
+  // Removed and suspended members are never counted as active members.
+  data.memberCount = group.members.filter(
+    (m) => m.status === "active",
+  ).length;
   return data;
 }
 function mutationError(error: unknown, res: Response): boolean {
@@ -59,12 +67,16 @@ export const createGroup = async (
       votingRules,
     } = req.body;
 
+    const currency = req.body.currency || "XOF";
+    if (contributionSettings?.amount !== undefined)
+      assertAmountPrecision(currency, contributionSettings.amount);
+
     // Create group with creator as admin
     const group = await Group.create({
       name,
       description,
       type,
-      currency: req.body.currency || "XOF",
+      currency,
       avatar: typeof avatar === "string" ? { url: avatar } : avatar,
       settings: settings || {},
       contributionSettings: contributionSettings || {},
@@ -98,6 +110,12 @@ export const createGroup = async (
     });
   } catch (error) {
     if (mutationError(error, res)) return;
+    if (error instanceof BusinessError) {
+      res
+        .status(error.status)
+        .json({ status: "error", code: error.code, message: error.message });
+      return;
+    }
     logger.error("Create group error:", error);
     res.status(500).json({
       status: "error",
@@ -262,6 +280,8 @@ export const updateGroup = async (
       group.settings = { ...group.settings, ...settings };
     }
     if (contributionSettings) {
+      if (contributionSettings.amount !== undefined)
+        assertAmountPrecision(group.currency, contributionSettings.amount);
       for (const key of [
         "amount",
         "frequency",
@@ -288,6 +308,12 @@ export const updateGroup = async (
     });
   } catch (error) {
     if (mutationError(error, res)) return;
+    if (error instanceof BusinessError) {
+      res
+        .status(error.status)
+        .json({ status: "error", code: error.code, message: error.message });
+      return;
+    }
     logger.error("Update group error:", error);
     res.status(500).json({
       status: "error",

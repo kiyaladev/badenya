@@ -11,6 +11,7 @@ import { Button, Icon, Loading } from '@/components/ui';
 import type { IconName } from '@/components/ui';
 import { getFrequencyLabel, getGroupTypeLabel } from '@/constants/labels';
 import { shareGroupInvite } from '@/utils/shareInvite';
+import { getActiveMemberCount } from '@/services/group.service';
 import TransactionItem from '@/components/TransactionItem';
 import { useThemeStore } from '@/store/themeStore';
 
@@ -155,8 +156,8 @@ export default function GroupDetailsScreen() {
           {group.name}
         </Text>
         <Text className="text-gray-600 dark:text-gray-300 text-sm tabular-nums">
-          {getGroupTypeLabel(group.type)} • {group.members.length} membre
-          {group.members.length > 1 ? 's' : ''}
+          {getGroupTypeLabel(group.type)} • {getActiveMemberCount(group.members)} membre
+          {getActiveMemberCount(group.members) > 1 ? 's' : ''}
         </Text>
         {group.description && (
           <Text className="text-gray-600 dark:text-gray-300 text-sm mt-2">{group.description}</Text>

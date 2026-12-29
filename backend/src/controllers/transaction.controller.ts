@@ -4,6 +4,10 @@ import { createHash } from "crypto";
 import {
   validateFinancialTransaction,
   BusinessError,
+  assertAmountPrecision,
+  normalizePaymentReference,
+  assertPaymentReferenceAvailable,
+  requireElectronicReference,
 } from "../services/financial.service";
 import { activeMember, entityId } from "../utils/membership";
 import { Request, Response } from "express";
@@ -75,14 +79,15 @@ export const createTransaction = async (
       return;
     }
 
-    if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
-      res
-        .status(400)
-        .json({ status: "error", message: "Montant positif requis" });
-      return;
+    const amountValue = assertAmountPrecision(group.currency, amount);
+    const rawReference = paymentDetails?.reference;
+    if (rawReference !== undefined && rawReference !== null &&
+        (typeof rawReference !== "string" || rawReference.trim().length > 120)) {
+      throw new BusinessError(400, "Référence de paiement invalide", "INVALID_PAYMENT_REFERENCE");
     }
+    const reference = normalizePaymentReference(rawReference);
     const key = req.get("Idempotency-Key") || req.body.idempotencyKey;
-    if (key && (typeof key !== "string" || key.length > 200)) {
+    if (key !== undefined && (typeof key !== "string" || !key.trim() || key.length > 200)) {
       res
         .status(400)
         .json({ status: "error", message: "Clé de réessai invalide" });
@@ -109,13 +114,21 @@ export const createTransaction = async (
         return;
       }
     }
+    if (type === "contribution") {
+      requireElectronicReference(paymentMethod, reference);
+      if (reference) {
+        await assertPaymentReferenceAvailable(String(groupId), reference, ["pending", "completed"]);
+      } else if (!key) {
+        throw new BusinessError(400, "Un identifiant de réessai est obligatoire pour les cotisations en espèces sans référence", "IDEMPOTENCY_KEY_REQUIRED");
+      }
+    }
     await validateAttachments(attachments, String(groupId), authReq.user.id);
     // Create transaction
     const transaction = await Transaction.create({
       groupId,
       initiatedBy: authReq.user.id,
       type,
-      amount,
+      amount: amountValue,
       currency: group.currency,
       recipient: req.body.recipient,
       idempotencyKey: key,
@@ -125,8 +138,9 @@ export const createTransaction = async (
       paymentMethod: {
         type: paymentMethod || "cash",
         provider: paymentDetails?.provider,
-        reference: paymentDetails?.reference,
+        reference,
       },
+      paymentReferenceCanonical: type === "contribution" ? reference : undefined,
       status: "pending",
       metadata: {
         notes:
@@ -150,7 +164,7 @@ export const createTransaction = async (
     if (error instanceof BusinessError) {
       res
         .status(error.status)
-        .json({ status: "error", message: error.message });
+        .json({ status: "error", code: error.code, message: error.message });
       return;
     }
     if (
@@ -160,11 +174,20 @@ export const createTransaction = async (
       error.code === 11000
     ) {
       const authReq = req as AuthRequest;
-      const existing = await Transaction.findOne({
+      const retryKey = req.get("Idempotency-Key") || req.body.idempotencyKey;
+      const existing = retryKey ? await Transaction.findOne({
         groupId: req.params.groupId,
         initiatedBy: authReq.user?.id,
-        idempotencyKey: req.get("Idempotency-Key") || req.body.idempotencyKey,
-      });
+        idempotencyKey: retryKey,
+      }) : null;
+      if (!existing) {
+        res.status(409).json({
+          status: "error",
+          code: "DUPLICATE_PAYMENT_REFERENCE",
+          message: "Cette référence de paiement a déjà été comptabilisée",
+        });
+        return;
+      }
       if (existing?.requestFingerprint === requestFingerprint(req.body)) {
         res
           .status(200)
@@ -318,7 +341,11 @@ export const verifyTransaction = async (
     );
     await transaction.populate("validatedBy", "fullName");
     await transaction.populate("initiatedBy", "fullName email avatar");
-    res.status(200).json({ status: "success", data: { transaction } });
+    // The committed balance is returned so clients never display a stale one.
+    const group = await Group.findById(transaction.groupId).select(
+      "balance currency stats",
+    );
+    res.status(200).json({ status: "success", data: { transaction, group } });
   } catch (error) {
     if (error instanceof BusinessError) {
       res

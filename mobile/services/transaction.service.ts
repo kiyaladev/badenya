@@ -1,5 +1,6 @@
 import api from './api';
 import { getEntityId, unwrapApiData } from '@/utils/apiResponse';
+import type { GroupSnapshot } from './group.service';
 
 export interface Transaction {
   _id: string;
@@ -41,6 +42,11 @@ export interface Transaction {
   processedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface VerifyTransactionResult {
+  transaction: Transaction;
+  group?: GroupSnapshot;
 }
 
 export interface CreateTransactionData {
@@ -201,12 +207,15 @@ class TransactionService {
   /**
    * Verify a transaction (admin/treasurer only)
    */
-  async verifyTransaction(transactionId: string, notes?: string): Promise<Transaction> {
+  async verifyTransaction(transactionId: string, notes?: string): Promise<VerifyTransactionResult> {
     const response = await api.put(`/transactions/${transactionId}/verify`, {
       notes,
     });
-    const payload = unwrapApiData<{ transaction: unknown }>(response.data);
-    return normalizeTransaction(payload.transaction);
+    const payload = unwrapApiData<{ transaction: unknown; group?: GroupSnapshot }>(response.data);
+    return {
+      transaction: normalizeTransaction(payload.transaction),
+      group: payload.group,
+    };
   }
 
   /**

@@ -1,6 +1,6 @@
 import api from './api';
 import { unwrapApiData } from '@/utils/apiResponse';
-import { Group, GroupMember } from './group.service';
+import { Group, GroupMember, type GroupSnapshot } from './group.service';
 
 export interface TontineRound {
   roundId?: string;
@@ -13,6 +13,11 @@ export interface TontineRound {
   status: 'completed' | 'current' | 'upcoming';
   paidAt?: string;
   payoutTransactionId?: string;
+}
+
+export interface TontinePayoutResult {
+  schedule: TontineSchedule | null;
+  group?: GroupSnapshot;
 }
 
 export interface TontineSchedule {
@@ -110,7 +115,7 @@ class TontineService {
       (await api.post(`/groups/${groupId}/tontine/next-cycle`, {})).data
     ).schedule;
   }
-  public async advanceToNextRound(groupId: string): Promise<TontineSchedule | null> {
+  public async advanceToNextRound(groupId: string): Promise<TontinePayoutResult> {
     const schedule = await this.getTontineSchedule(groupId);
     const round = schedule?.rounds.find(round => round.status === 'current');
     if (!round) throw new Error('Aucun tour en cours à verser.');
@@ -120,20 +125,21 @@ class TontineService {
     groupId: string,
     roundNumber: number,
     _transactionId?: string
-  ): Promise<TontineSchedule | null> {
+  ): Promise<TontinePayoutResult> {
     const schedule = await this.getTontineSchedule(groupId);
     const round = schedule?.rounds.find(round => round.roundNumber === roundNumber);
     if (!round?.roundId) throw new Error('Rechargez le calendrier partagé avant le versement.');
     // Deterministic retry identity: one transfer for this round in this cycle.
     const idempotencyKey = `tontine:${groupId}:${schedule!.cycleNumber}:${round.roundId}`;
-    return unwrapApiData<{ schedule: TontineSchedule }>(
+    const data = unwrapApiData<{ schedule: TontineSchedule | null; group?: GroupSnapshot }>(
       (
         await api.post(`/groups/${groupId}/tontine/payout`, {
           roundId: round.roundId,
           idempotencyKey,
         })
       ).data
-    ).schedule;
+    );
+    return { schedule: data.schedule ?? null, group: data.group };
   }
   public async reorderRounds(
     groupId: string,
@@ -142,6 +148,12 @@ class TontineService {
     const schedule = await this.getTontineSchedule(groupId);
     if (!schedule) return null;
     const rounds = reorderedRounds.map((round, index) => ({ ...round, roundNumber: index + 1 }));
+    // Les dates suivent l'ordre des bénéficiaires (les tours terminés sont figés).
+    const editableRounds = rounds.filter(round => round.status !== 'completed');
+    const sortedDates = editableRounds.map(round => round.payoutDate).sort();
+    editableRounds.forEach((round, index) => {
+      round.payoutDate = sortedDates[index];
+    });
     const currentRoundNumber = rounds.find(round => round.status === 'current')?.roundNumber || 0;
     return unwrapApiData<{ schedule: TontineSchedule }>(
       (await api.put(`/groups/${groupId}/tontine`, { ...schedule, rounds, currentRoundNumber }))

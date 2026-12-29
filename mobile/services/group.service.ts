@@ -5,6 +5,16 @@ export const SUPPORTED_CURRENCIES = ['XOF', 'XAF', 'EUR', 'USD', 'GNF', 'CDF', '
 export type GroupType = 'tontine' | 'association' | 'family' | 'friends' | 'project';
 export type ContributionFrequency = 'daily' | 'weekly' | 'monthly' | 'custom';
 
+/** Un membre retiré (left) ou suspendu n'est jamais compté dans les membres actifs. */
+export const isActiveMember = (member: Pick<GroupMember, 'status'>): boolean =>
+  !member.status || member.status === 'active';
+
+export const getActiveMembers = (members: GroupMember[] | undefined): GroupMember[] =>
+  (members || []).filter(isActiveMember);
+
+export const getActiveMemberCount = (members: GroupMember[] | undefined): number =>
+  getActiveMembers(members).length;
+
 export interface Group {
   _id: string;
   memberCount?: number;
@@ -31,6 +41,16 @@ export interface Group {
   createdAt: string;
   nextContributionDate?: string;
   avatar?: { url: string; filename: string };
+}
+
+export interface GroupSnapshot {
+  _id?: string;
+  name?: string;
+  balance?: number;
+  currency?: string;
+  stats?: Group['stats'];
+  memberCount?: number;
+  members?: GroupMember[];
 }
 
 export interface GroupMember {
@@ -129,10 +149,17 @@ export function normalizeGroup(rawGroup: unknown): Group {
   const amount = Number(settings.amount ?? raw.contributionAmount ?? 0);
   const frequency = (settings.frequency ?? raw.frequency ?? 'monthly') as ContributionFrequency;
 
+  const members = (raw.members || []).map(normalizeMember);
+  // Le serveur calcule memberCount ; s'il est absent ou obsolète, on recompte
+  // uniquement les membres actifs à partir de la liste.
+  const activeCount = getActiveMemberCount(members);
+  const memberCount =
+    raw.members !== undefined ? activeCount : typeof raw.memberCount === 'number' ? raw.memberCount : 0;
+
   return {
     _id: getEntityId(raw._id),
     invitationCode: raw.invitationCode,
-    memberCount: raw.memberCount,
+    memberCount,
     membershipStatus: raw.membershipStatus,
     stats: raw.stats,
     name: String(raw.name || ''),
@@ -149,7 +176,7 @@ export function normalizeGroup(rawGroup: unknown): Group {
       customIntervalDays: settings.customIntervalDays,
       autoReminder: settings.autoReminder !== false,
     },
-    members: (raw.members || []).map(normalizeMember),
+    members,
     balance: Number(raw.balance || 0),
     currency: String(raw.currency || 'XOF'),
     createdAt: String(raw.createdAt || new Date().toISOString()),

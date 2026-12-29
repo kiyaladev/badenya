@@ -10,6 +10,7 @@ import { ChevronRightIcon } from '../components/Icons';
 import { getErrorMessage } from '../utils/errorHandler';
 import { groupTypeLabels, transactionStatusLabels, transactionTypeLabels } from '../utils/labels';
 import { formatAmount, transactionStatusTone, ui } from '../utils/ui';
+import { getActiveMemberCount } from '../utils/members';
 
 // Données complémentaires, tirées des listes existantes de l'API (aucun point d'accès dédié).
 // Chacune est facultative : si son appel échoue, sa section n'est simplement pas affichée.
@@ -147,7 +148,7 @@ export default function DashboardPage() {
                     {recent.map(transaction => (
                       <li key={transaction._id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm text-ink">
+                          <p className="break-words text-sm text-ink">
                             <span className="font-medium">{userName(transaction)}</span>
                             <span className="text-ink-muted"> · {transactionTypeLabels[transaction.type] || transaction.type} · {groupName(transaction)}</span>
                           </p>
@@ -179,8 +180,8 @@ export default function DashboardPage() {
                       <li key={group._id}>
                         <Link to={`/groups/${group._id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-ink">{group.name}</p>
-                            <p className="text-xs text-ink-muted">{groupTypeLabels[group.type] || group.type} · <span className="tabular">{group.members?.length || 0}</span> membres</p>
+                            <p className="break-words text-sm font-medium text-ink">{group.name}</p>
+                            <p className="text-xs text-ink-muted">{groupTypeLabels[group.type] || group.type} · <span className="tabular">{getActiveMemberCount(group.members)}</span> membres</p>
                           </div>
                           <p className="tabular text-right text-sm whitespace-nowrap text-ink">{formatAmount(group.balance, group.currency)}</p>
                         </Link>

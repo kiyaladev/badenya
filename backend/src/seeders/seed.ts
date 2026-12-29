@@ -267,6 +267,7 @@ const createTransactions = async (
           provider: monthIndex % 2 === 0 ? "Orange Money" : undefined,
           reference: `DEMO-${groupIndex + 1}-${memberIndex + 1}-${monthIndex + 1}`,
         },
+        paymentReferenceCanonical: `DEMO-${groupIndex + 1}-${memberIndex + 1}-${monthIndex + 1}`,
         status: "completed" as const,
         processedAt: daysAgo(days),
         createdAt: daysAgo(days),

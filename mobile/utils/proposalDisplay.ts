@@ -10,8 +10,9 @@ export const proposalStatuses = {
 
 // A closed proposal can have certified totals without the individual ballots.
 export function voteSummary({ result, votes }: Pick<Proposal, 'result' | 'votes'>) {
-  if (result && typeof result.totalVotes === 'number') return result;
   const ballots = votes || [];
+  if (result && typeof result.totalVotes === 'number' && (result.totalVotes > 0 || ballots.length === 0))
+    return result;
   return {
     totalVotes: ballots.length,
     votesFor: ballots.filter(v => v.decision === 'for').length,

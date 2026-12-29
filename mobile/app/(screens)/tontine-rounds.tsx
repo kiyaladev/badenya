@@ -7,7 +7,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Share,
   RefreshControl,
   TextInput,
 } from 'react-native';
@@ -16,13 +15,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useGroupStore } from '@/store/groupStore';
 import { useAuthStore } from '@/store/authStore';
 import tontineService, { TontineSchedule } from '@/services/tontine.service';
-import { Button, Icon, Loading, Badge } from '@/components/ui';
+import { Button, Icon, Loading, StatusText } from '@/components/ui';
 import { getFrequencyLabel } from '@/constants/labels';
+import { shareText } from '@/utils/shareInvite';
 import { useThemeStore } from '@/store/themeStore';
 
 export default function TontineRoundsScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
-  const { groups, fetchGroupById } = useGroupStore();
+  const { groups, fetchGroupById, applyGroupSnapshot } = useGroupStore();
   const readOnly = useReadOnlyDemo();
   const { user } = useAuthStore();
   const colors = useThemeStore(state => state.colors);
@@ -88,8 +88,13 @@ export default function TontineRoundsScreen() {
             if (!groupId) return;
             setUpdating(true);
             try {
-              const updated = await tontineService.advanceToNextRound(groupId);
-              setSchedule(updated);
+              const result = await tontineService.advanceToNextRound(groupId);
+              setSchedule(result.schedule);
+              if (result.group) {
+                applyGroupSnapshot(groupId, { ...result.group, _id: result.group._id || groupId });
+              } else {
+                await fetchGroupById(groupId);
+              }
               Alert.alert('Succès', 'Le tour a été mis à jour avec succès.');
             } catch (error) {
               Alert.alert('Versement refusé', getErrorMessage(error, 'Le tour reste inchangé.'));
@@ -150,14 +155,7 @@ export default function TontineRoundsScreen() {
       `Calendrier des tours :\n${roundsText}\n\n` +
       `Géré en toute transparence sur l'application Badenya.`;
 
-    try {
-      await Share.share({
-        message,
-        title: `Tontine ${group.name} - Tour de rôle`,
-      });
-    } catch {
-      // User cancelled share
-    }
+    await shareText(`Tontine ${group.name} - Tour de rôle`, message);
   };
 
   if (loading) {
@@ -275,9 +273,7 @@ export default function TontineRoundsScreen() {
                 Bénéficiaire actuel (Tour {currentRound.roundNumber})
               </Text>
             </View>
-            <Badge variant="default" size="sm">
-              En cours
-            </Badge>
+            <StatusText label="En cours" tone="warning" size="xs" />
           </View>
 
           <View className="flex-row items-center mb-4">
@@ -407,20 +403,10 @@ export default function TontineRoundsScreen() {
 
                 <View className="flex-row items-center">
                   <View className="mr-2">
-                    {isCompleted && (
-                      <Badge variant="success" size="sm">
-                        Effectué
-                      </Badge>
-                    )}
-                    {isCurrent && (
-                      <Badge variant="primary" size="sm">
-                        En cours
-                      </Badge>
-                    )}
+                    {isCompleted && <StatusText label="Effectué" tone="success" size="xs" />}
+                    {isCurrent && <StatusText label="En cours" tone="warning" size="xs" />}
                     {!isCompleted && !isCurrent && (
-                      <Badge variant="default" size="sm">
-                        À venir
-                      </Badge>
+                      <StatusText label="À venir" tone="neutral" size="xs" />
                     )}
                   </View>
 

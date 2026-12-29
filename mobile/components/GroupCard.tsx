@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useThemeStore } from '@/store/themeStore';
-import type { Group } from '@/services/group.service';
+import { getActiveMemberCount, type Group } from '@/services/group.service';
 import { GROUP_TYPE_ICONS, getGroupTypeLabel } from '@/constants/labels';
 import { Icon } from '@/components/ui';
 import { tabularNums } from '@/constants/Theme';
@@ -47,7 +47,7 @@ function GroupCard({ group }: GroupCardProps) {
     justifyContent: 'center' as const,
     marginRight: 12,
   };
-  const titleContainerStyle = { flex: 1 };
+  const titleContainerStyle = { flex: 1, minWidth: 0 };
   const titleStyle = {
     fontSize: 16,
     fontWeight: '600' as const,
@@ -163,7 +163,7 @@ function GroupCard({ group }: GroupCardProps) {
             <Icon name="users" size={10} color={colors.textSecondary} style={membersIconStyle} />
             <Text style={statsLabelStyle}>Membres</Text>
           </View>
-          <Text style={membersCountStyle}>{group.members?.length || 0}</Text>
+          <Text style={membersCountStyle}>{getActiveMemberCount(group.members)}</Text>
         </View>
 
         <View style={contributionColumnStyle}>

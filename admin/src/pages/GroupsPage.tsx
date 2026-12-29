@@ -11,6 +11,7 @@ import { getErrorMessage } from '../utils/errorHandler';
 import { useDebounce } from '../hooks/useDebounce';
 import AdminLayout from '../components/AdminLayout';
 import { useArchiveGroupAction } from '../hooks/useAdminActions';
+import { getActiveMemberCount } from '../utils/members';
 
 export default function GroupsPage() {
   const navigate = useNavigate();
@@ -125,7 +126,7 @@ export default function GroupsPage() {
                     <td className={`${ui.td} whitespace-nowrap`}>
                       <StatusText tone={group.isActive ? 'success' : 'neutral'}>{group.isActive ? 'Actif' : 'Archivé'}</StatusText>
                     </td>
-                    <td className={`${ui.td} tabular text-right`}>{group.members?.length || 0}</td>
+                    <td className={`${ui.td} tabular text-right`}>{getActiveMemberCount(group.members)}</td>
                     <td className={`${ui.td} tabular whitespace-nowrap text-right font-medium`}>{formatAmount(group.balance, group.currency)}</td>
                     <td className={`${ui.td} tabular whitespace-nowrap text-ink-muted`}>{new Date(group.createdAt).toLocaleDateString('fr-FR')}</td>
                     <td className={`${ui.td} whitespace-nowrap text-right`}>
