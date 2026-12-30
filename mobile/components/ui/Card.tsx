@@ -1,3 +1,4 @@
+import { useThemeStore } from '@/store/themeStore';
 import React from 'react';
 import { View, ViewProps, TouchableOpacity, TouchableOpacityProps, ViewStyle } from 'react-native';
 
@@ -17,31 +18,35 @@ export default function Card({
   style,
   ...props
 }: CardProps) {
+  const colors = useThemeStore(state => state.colors);
   const getVariantStyles = (): ViewStyle => {
     switch (variant) {
+      // Charte : bordure 1 px plutôt qu'ombre.
       case 'elevated':
         return {
-          backgroundColor: '#ffffff',
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.border,
         };
       case 'outlined':
         return {
-          backgroundColor: '#ffffff',
+          backgroundColor: colors.card,
           borderWidth: 1,
-          borderColor: '#e5e7eb',
+          borderColor: colors.border,
         };
       case 'filled':
         return {
-          backgroundColor: '#f9fafb',
+          backgroundColor: colors.surface,
         };
       case 'glass':
         return {
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
+          backgroundColor: colors.card,
           borderWidth: 1,
-          borderColor: 'rgba(255, 255, 255, 0.3)',
+          borderColor: colors.border,
         };
       default:
         return {
-          backgroundColor: '#ffffff',
+          backgroundColor: colors.card,
         };
     }
   };
@@ -61,44 +66,14 @@ export default function Card({
     }
   };
 
+  // Ombres réservées aux menus flottants et modales (charte) : les cartes n'en portent pas.
   const getShadowStyles = (): ViewStyle => {
-    if (variant === 'outlined' || variant === 'filled') {
-      return {};
-    }
-    switch (shadow) {
-      case 'none':
-        return {};
-      case 'sm':
-        return {
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.05,
-          shadowRadius: 2,
-          elevation: 1,
-        };
-      case 'md':
-        return {
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.08,
-          shadowRadius: 8,
-          elevation: 3,
-        };
-      case 'lg':
-        return {
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.12,
-          shadowRadius: 16,
-          elevation: 6,
-        };
-      default:
-        return {};
-    }
+    void shadow;
+    return {};
   };
 
   const cardStyles: ViewStyle = {
-    borderRadius: 16,
+    borderRadius: 6,
     ...getVariantStyles(),
     ...getPaddingStyles(),
     ...getShadowStyles(),

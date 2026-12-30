@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { getErrorMessage } from '../utils/errorHandler';
-import groupService, { Group, CreateGroupData, UpdateGroupData } from '../services/group.service';
+import groupService, {
+  Group,
+  CreateGroupData,
+  UpdateGroupData,
+  type GroupSnapshot,
+} from '../services/group.service';
 
 interface GroupState {
   groups: Group[];
@@ -9,8 +14,9 @@ interface GroupState {
   error: string | null;
 
   // Actions
-  fetchGroups: () => Promise<void>;
+  fetchGroups: (options?: { silent?: boolean }) => Promise<void>;
   fetchGroupById: (groupId: string) => Promise<void>;
+  applyGroupSnapshot: (groupId: string, snapshot: GroupSnapshot) => void;
   createGroup: (data: CreateGroupData) => Promise<Group>;
   updateGroup: (groupId: string, data: UpdateGroupData) => Promise<void>;
   deleteGroup: (groupId: string) => Promise<void>;
@@ -24,14 +30,16 @@ export const useGroupStore = create<GroupState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  fetchGroups: async () => {
-    set({ isLoading: true, error: null });
+  fetchGroups: async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      set({ isLoading: true, error: null });
+    }
     try {
       const groups = await groupService.getMyGroups();
-      set({ groups, isLoading: false });
+      set({ groups, isLoading: false, error: null });
     } catch (error) {
       const errorMessage = getErrorMessage(error, 'Erreur lors du chargement des groupes');
-      set({ error: errorMessage, isLoading: false });
+      set(options?.silent ? { isLoading: false } : { error: errorMessage, isLoading: false });
     }
   },
 
@@ -39,7 +47,14 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const group = await groupService.getGroupById(groupId);
-      set({ currentGroup: group, isLoading: false });
+      const { groups } = get();
+      set({
+        currentGroup: group,
+        groups: groups.some(g => g._id === groupId)
+          ? groups.map(g => (g._id === groupId ? group : g))
+          : [...groups, group],
+        isLoading: false,
+      });
     } catch (error) {
       const errorMessage = getErrorMessage(error, 'Erreur lors du chargement du groupe');
       set({ error: errorMessage, isLoading: false });
@@ -94,6 +109,26 @@ export const useGroupStore = create<GroupState>((set, get) => ({
       set({ error: errorMessage, isLoading: false });
       throw error;
     }
+  },
+
+  applyGroupSnapshot: (groupId: string, snapshot: GroupSnapshot) => {
+    const id = snapshot._id || groupId;
+    const patch = (group: Group): Group => ({
+      ...group,
+      ...(snapshot.name !== undefined ? { name: snapshot.name } : {}),
+      ...(snapshot.balance !== undefined ? { balance: snapshot.balance } : {}),
+      ...(snapshot.currency !== undefined ? { currency: snapshot.currency } : {}),
+      ...(snapshot.stats !== undefined ? { stats: snapshot.stats } : {}),
+      ...(snapshot.memberCount !== undefined ? { memberCount: snapshot.memberCount } : {}),
+      ...(snapshot.members !== undefined ? { members: snapshot.members } : {}),
+    });
+    set(state => ({
+      groups: state.groups.map(group => (group._id === id ? patch(group) : group)),
+      currentGroup:
+        state.currentGroup && state.currentGroup._id === id
+          ? patch(state.currentGroup)
+          : state.currentGroup,
+    }));
   },
 
   clearError: () => set({ error: null }),

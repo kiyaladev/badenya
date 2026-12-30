@@ -3,7 +3,9 @@ import { getErrorMessage } from '../utils/errorHandler';
 import transactionService, {
   Transaction,
   CreateTransactionData,
+  type VerifyTransactionResult,
 } from '@/services/transaction.service';
+import { useGroupStore } from './groupStore';
 
 interface TransactionState {
   transactions: Transaction[];
@@ -31,7 +33,13 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transactions = await transactionService.getGroupTransactions(groupId);
-      set({ transactions, isLoading: false });
+      set(state => ({
+        transactions: [
+          ...state.transactions.filter(transaction => transaction.groupId !== groupId),
+          ...transactions,
+        ],
+        isLoading: false,
+      }));
     } catch (error) {
       set({
         error: getErrorMessage(error, 'Failed to fetch transactions'),
@@ -41,7 +49,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   },
 
   fetchTransactionById: async (transactionId: string) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, currentTransaction: null });
     try {
       const transaction = await transactionService.getTransactionById(transactionId);
       set({ currentTransaction: transaction, isLoading: false });
@@ -78,7 +86,15 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   verifyTransaction: async (transactionId: string, notes?: string) => {
     set({ isLoading: true, error: null });
     try {
-      const transaction = await transactionService.verifyTransaction(transactionId, notes);
+      const result:
+        | VerifyTransactionResult
+        | Transaction = await transactionService.verifyTransaction(transactionId, notes);
+      const isVerifyResult = (
+        value: VerifyTransactionResult | Transaction
+      ): value is VerifyTransactionResult =>
+        typeof value === 'object' && value !== null && 'transaction' in value;
+      const transaction = isVerifyResult(result) ? result.transaction : result;
+      const group = isVerifyResult(result) ? result.group : undefined;
 
       // Update transaction in list
       const { transactions } = get();
@@ -87,6 +103,11 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         currentTransaction: transaction,
         isLoading: false,
       });
+      if (group) {
+        useGroupStore
+          .getState()
+          .applyGroupSnapshot(transaction.groupId, { ...group, _id: group._id || transaction.groupId });
+      }
     } catch (error) {
       set({
         error: getErrorMessage(error, 'Failed to verify transaction'),

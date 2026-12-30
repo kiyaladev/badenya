@@ -1,11 +1,15 @@
+import { notificationRoute } from '@/utils/notificationRoute';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Notification } from '@/services/notification.service';
+import { Icon } from '@/components/ui';
+import type { IconName } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
 
 interface NotificationItemProps {
   notification: Notification;
-  onMarkAsRead: (id: string) => void;
-  onDelete: (id: string) => void;
+  onMarkAsRead?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }
 
 export default function NotificationItem({
@@ -14,34 +18,26 @@ export default function NotificationItem({
   onDelete,
 }: NotificationItemProps) {
   const router = useRouter();
+  const colors = useThemeStore(state => state.colors);
 
-  const getNotificationIcon = (type: string) => {
-    const icons: Record<string, string> = {
-      group_invitation: '👥',
-      member_joined: '🎉',
-      proposal_created: '📝',
-      proposal_approved: '✅',
-      proposal_rejected: '❌',
-      contribution_received: '💰',
-      vote_reminder: '🗳️',
-      payment_reminder: '⏰',
-      expense_executed: '💸',
-      role_changed: '🔑',
-      group_archived: '📦',
+  const getNotificationIcon = (type: string): IconName => {
+    const icons: Record<string, IconName> = {
+      group_invitation: 'users',
+      member_joined: 'user-plus',
+      proposal_created: 'file-text-o',
+      proposal_approved: 'check-circle',
+      proposal_rejected: 'times-circle',
+      contribution_received: 'money',
+      vote_reminder: 'check-square-o',
+      payment_reminder: 'clock-o',
+      expense_executed: 'credit-card',
+      role_changed: 'key',
+      group_archived: 'archive',
     };
-    return icons[type] || '🔔';
+    return icons[type] || 'bell';
   };
 
-  const getPriorityColor = (priority: string) => {
-    const colors: Record<string, string> = {
-      high: 'border-red-500 bg-red-50',
-      normal: 'border-primary-500 bg-primary-50',
-      low: 'border-gray-300 bg-gray-50',
-    };
-    return colors[priority] || colors.normal;
-  };
-
-  const getTimeAgo = (date: Date) => {
+  const getTimeAgo = (date: string | Date) => {
     const now = new Date();
     const diff = now.getTime() - new Date(date).getTime();
     const minutes = Math.floor(diff / 60000);
@@ -58,41 +54,37 @@ export default function NotificationItem({
   const handlePress = () => {
     // Mark as read if unread
     if (!notification.isRead) {
-      onMarkAsRead(notification._id);
+      onMarkAsRead?.(notification._id);
     }
 
     // Navigate based on notification type
     const { data } = notification;
-    if (data?.groupId) {
-      router.push(`/(screens)/group-details?id=${data.groupId._id || data.groupId}`);
-    } else if (data?.proposalId) {
-      router.push(`/(screens)/proposal-details?id=${data.proposalId._id || data.proposalId}`);
-    } else if (data?.transactionId) {
-      router.push(
-        `/(screens)/transaction-details?id=${data.transactionId._id || data.transactionId}`
-      );
-    }
+    const target = notificationRoute(data);
+    if (target) router.push(target as Parameters<typeof router.push>[0]);
   };
 
   return (
     <TouchableOpacity
       onPress={handlePress}
-      className={`mb-3 rounded-xl border-l-4 ${getPriorityColor(notification.priority)} ${
-        !notification.isRead ? 'bg-white shadow-sm' : 'bg-gray-50'
+      // Bordure neutre de 1 px ; une notification non lue se repère au point accent.
+      className={`mb-3 rounded-control border border-gray-200 dark:border-gray-700 ${
+        !notification.isRead ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-950'
       }`}
       activeOpacity={0.7}
     >
       <View className="p-4">
         <View className="flex-row items-start">
           {/* Icon */}
-          <Text className="text-2xl mr-3">{getNotificationIcon(notification.type)}</Text>
+          <View className="w-6 items-center mr-3 mt-0.5">
+            <Icon name={getNotificationIcon(notification.type)} size={18} color={colors.inkMuted} />
+          </View>
 
           {/* Content */}
           <View className="flex-1">
             <View className="flex-row items-start justify-between mb-1">
               <Text
-                className={`flex-1 text-gray-800 ${
-                  !notification.isRead ? 'font-bold' : 'font-medium'
+                className={`flex-1 text-gray-900 dark:text-gray-100 ${
+                  !notification.isRead ? 'font-semibold' : 'font-medium'
                 }`}
               >
                 {notification.title}
@@ -100,39 +92,49 @@ export default function NotificationItem({
 
               {/* Unread indicator */}
               {!notification.isRead && (
-                <View className="w-2 h-2 bg-primary-600 rounded-full ml-2 mt-1" />
+                <View className="w-2 h-2 bg-primary-600 dark:bg-primary-400 rounded-full ml-2 mt-1.5" />
               )}
             </View>
 
-            <Text className="text-gray-600 text-sm mb-2">{notification.message}</Text>
+            <Text className="text-gray-600 dark:text-gray-300 text-sm mb-2">
+              {notification.message}
+            </Text>
 
             {/* Footer */}
             <View className="flex-row items-center justify-between">
-              <Text className="text-gray-400 text-xs">{getTimeAgo(notification.createdAt)}</Text>
+              <Text className="text-gray-500 dark:text-gray-400 text-xs">
+                {getTimeAgo(notification.createdAt)}
+              </Text>
 
               {/* Actions */}
               <View className="flex-row">
-                {!notification.isRead && (
+                {onMarkAsRead && !notification.isRead && (
                   <TouchableOpacity
                     onPress={e => {
                       e.stopPropagation();
-                      onMarkAsRead(notification._id);
+                      onMarkAsRead?.(notification._id);
                     }}
-                    className="px-3 py-1"
+                    className="px-3 py-2"
                   >
-                    <Text className="text-primary-600 text-xs font-medium">Marquer lu</Text>
+                    <Text className="text-primary-600 dark:text-primary-400 text-xs font-medium">
+                      Marquer lu
+                    </Text>
                   </TouchableOpacity>
                 )}
 
-                <TouchableOpacity
-                  onPress={e => {
-                    e.stopPropagation();
-                    onDelete(notification._id);
-                  }}
-                  className="px-3 py-1"
-                >
-                  <Text className="text-red-600 text-xs font-medium">Supprimer</Text>
-                </TouchableOpacity>
+                {onDelete && (
+                  <TouchableOpacity
+                    onPress={e => {
+                      e.stopPropagation();
+                      onDelete(notification._id);
+                    }}
+                    className="px-3 py-2"
+                  >
+                    <Text className="text-gray-600 dark:text-gray-300 text-xs font-medium">
+                      Supprimer
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>

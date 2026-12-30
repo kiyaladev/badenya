@@ -1,35 +1,65 @@
+/**
+ * Jetons de couleur de l'app mobile — charte commune : ../DESIGN.md.
+ * Les valeurs vivent dans constants/palette.js (partagées avec constants/Theme.ts) :
+ * ne pas écrire de couleur en dur dans les composants.
+ */
+const { palette, primaryScale, neutralScale } = require('./constants/palette');
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
+  presets: [require('nativewind/preset')],
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
+        // `primary-*` = l'accent sarcelle (#0c8289 en 600, #3fb2b8 en 400 pour le mode sombre).
+        primary: primaryScale,
+        // Les gris de l'app sont les neutres de la charte (canvas, border, ink-subtle, ink-muted, ink).
+        gray: neutralScale,
+        accent: {
+          DEFAULT: palette.light.accent,
+          hover: palette.light.accentHover,
+          weak: palette.light.accentWeak,
+          dark: palette.dark.accent,
+          'dark-weak': palette.dark.accentWeak,
         },
-        secondary: {
-          50: '#fdf4ff',
-          100: '#fae8ff',
-          200: '#f5d0fe',
-          300: '#f0abfc',
-          400: '#e879f9',
-          500: '#d946ef',
-          600: '#c026d3',
-          700: '#a21caf',
-          800: '#86198f',
-          900: '#701a75',
+        ink: {
+          DEFAULT: palette.light.ink,
+          muted: palette.light.inkMuted,
+          subtle: palette.light.inkSubtle,
+          dark: palette.dark.ink,
+          'dark-muted': palette.dark.inkMuted,
+          'dark-subtle': palette.dark.inkSubtle,
         },
+        line: { DEFAULT: palette.light.border, dark: palette.dark.border },
+        canvas: { DEFAULT: palette.light.canvas, dark: palette.dark.canvas },
+        surface: { DEFAULT: palette.light.surface, dark: palette.dark.surface },
+        success: {
+          DEFAULT: palette.light.success,
+          weak: palette.light.successWeak,
+          dark: palette.dark.success,
+          'dark-weak': palette.dark.successWeak,
+        },
+        danger: {
+          DEFAULT: palette.light.danger,
+          weak: palette.light.dangerWeak,
+          dark: palette.dark.danger,
+          'dark-weak': palette.dark.dangerWeak,
+        },
+        warning: {
+          DEFAULT: palette.light.warning,
+          weak: palette.light.warningWeak,
+          dark: palette.dark.warning,
+          'dark-weak': palette.dark.warningWeak,
+        },
+      },
+      borderRadius: {
+        // Charte : 6 px pour champs, boutons et cartes ; 4 px pour les badges.
+        control: '6px',
+        badge: '4px',
       },
     },
   },
+  darkMode: 'class',
   plugins: [],
 };

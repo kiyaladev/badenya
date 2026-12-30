@@ -1,78 +1,116 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Group } from '@/services/group.service';
+import { useThemeStore } from '@/store/themeStore';
+import { getActiveMemberCount, type Group } from '@/services/group.service';
+import { GROUP_TYPE_ICONS, getGroupTypeLabel } from '@/constants/labels';
+import { Icon } from '@/components/ui';
+import { tabularNums } from '@/constants/Theme';
 
 interface GroupCardProps {
   group: Group;
-  variant?: 'default' | 'compact';
 }
 
-// Group type configuration
-const groupTypeConfig = {
-  tontine: {
-    label: 'Tontine',
-    icon: 'refresh' as const,
-    bgColor: '#fae8ff',
-    textColor: '#a21caf',
-    iconColor: '#c026d3',
-  },
-  saving: {
-    label: 'Épargne',
-    icon: 'bank' as const,
-    bgColor: '#dcfce7',
-    textColor: '#166534',
-    iconColor: '#10b981',
-  },
-  investment: {
-    label: 'Investissement',
-    icon: 'line-chart' as const,
-    bgColor: '#dbeafe',
-    textColor: '#1e40af',
-    iconColor: '#3b82f6',
-  },
-  loan: {
-    label: 'Crédit',
-    icon: 'handshake-o' as const,
-    bgColor: '#ffedd5',
-    textColor: '#c2410c',
-    iconColor: '#f97316',
-  },
-};
-
-function GroupCard({ group, variant = 'default' }: GroupCardProps) {
+function GroupCard({ group }: GroupCardProps) {
   const router = useRouter();
-  const isCompact = variant === 'compact';
-
-  const typeConfig = groupTypeConfig[group.type as keyof typeof groupTypeConfig] || {
-    label: group.type,
-    icon: 'users' as const,
-    bgColor: '#f3f4f6',
-    textColor: '#374151',
-    iconColor: '#6b7280',
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'decimal',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
+  const colors = useThemeStore(state => state.colors);
 
   const cardStyle: ViewStyle = {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: isCompact ? 14 : 16,
+    backgroundColor: colors.card,
+    borderRadius: 6,
+    padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
     borderWidth: 1,
-    borderColor: '#f3f4f6',
+    borderColor: colors.border,
+  };
+
+  const headerStyle = {
+    flexWrap: 'wrap' as const,
+    gap: 8,
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    alignItems: 'flex-start' as const,
+    marginBottom: 14,
+  };
+  const headerContentStyle = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 185,
+    minWidth: 0,
+  };
+  // Icône du type en ink-muted, sans tuile colorée (charte).
+  const iconContainerStyle = {
+    width: 24,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    marginRight: 12,
+  };
+  const titleContainerStyle = { flex: 1, minWidth: 0 };
+  const titleStyle = {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: colors.text,
+    marginBottom: 2,
+  };
+  const descriptionStyle = { fontSize: 13, color: colors.textSecondary };
+  // Le type est un badge neutre (canvas + ink-muted).
+  const badgeStyle = {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    backgroundColor: colors.canvas,
+    borderWidth: 1,
+    borderColor: colors.border,
+  };
+  const badgeTextStyle = {
+    fontSize: 12,
+    fontWeight: '500' as const,
+    color: colors.inkMuted,
+  };
+  const statsStyle = {
+    flexWrap: 'wrap' as const,
+    gap: 8,
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    alignItems: 'center' as const,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  };
+  const statsLabelStyle = {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 4,
+    fontWeight: '500' as const,
+  };
+  const balanceStyle = {
+    fontSize: 18,
+    fontWeight: '600' as const,
+    color: colors.text,
+    ...tabularNums,
+  };
+  const currencyStyle = { fontSize: 12, fontWeight: '500' as const, color: colors.textSecondary };
+  const membersColumnStyle = { alignItems: 'center' as const };
+  const membersHeaderStyle = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    marginBottom: 4,
+  };
+  const membersIconStyle = { marginRight: 4 };
+  const membersCountStyle = {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: colors.text,
+    ...tabularNums,
+  };
+  const contributionColumnStyle = { alignItems: 'flex-end' as const };
+  const contributionValueStyle = {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: colors.text,
+    ...tabularNums,
   };
 
   return (
@@ -82,43 +120,22 @@ function GroupCard({ group, variant = 'default' }: GroupCardProps) {
       activeOpacity={0.7}
     >
       {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          marginBottom: 14,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 12 }}>
+      <View style={headerStyle}>
+        <View style={headerContentStyle}>
           {/* Group Icon */}
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              backgroundColor: typeConfig.bgColor,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 12,
-            }}
-          >
-            <FontAwesome name={typeConfig.icon} size={20} color={typeConfig.iconColor} />
+          <View style={iconContainerStyle}>
+            <Icon
+              name={GROUP_TYPE_ICONS[group.type] ?? 'users'}
+              size={20}
+              color={colors.inkMuted}
+            />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: '600',
-                color: '#111827',
-                marginBottom: 2,
-              }}
-              numberOfLines={1}
-            >
+          <View style={titleContainerStyle}>
+            <Text style={titleStyle} accessibilityRole="header">
               {group.name}
             </Text>
-            {group.description && !isCompact && (
-              <Text style={{ fontSize: 13, color: '#6b7280' }} numberOfLines={1}>
+            {group.description && (
+              <Text style={descriptionStyle} numberOfLines={2}>
                 {group.description}
               </Text>
             )}
@@ -126,63 +143,34 @@ function GroupCard({ group, variant = 'default' }: GroupCardProps) {
         </View>
 
         {/* Badge */}
-        <View
-          style={{
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-            borderRadius: 20,
-            backgroundColor: typeConfig.bgColor,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 11,
-              fontWeight: '600',
-              color: typeConfig.textColor,
-            }}
-          >
-            {typeConfig.label}
-          </Text>
+        <View style={badgeStyle}>
+          <Text style={badgeTextStyle}>{getGroupTypeLabel(group.type)}</Text>
         </View>
       </View>
 
       {/* Stats */}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          paddingTop: 14,
-          borderTopWidth: 1,
-          borderTopColor: '#f3f4f6',
-        }}
-      >
+      <View style={statsStyle}>
         <View>
-          <Text style={{ fontSize: 11, color: '#6b7280', marginBottom: 4, fontWeight: '500' }}>
-            Solde
-          </Text>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: '#0284c7' }}>
-            {formatCurrency(group.balance)}{' '}
-            <Text style={{ fontSize: 12, fontWeight: '500' }}>{group.currency}</Text>
+          <Text style={statsLabelStyle}>Solde</Text>
+          <Text style={balanceStyle}>
+            {group.balance.toLocaleString('fr-FR')}{' '}
+            <Text style={currencyStyle}>{group.currency}</Text>
           </Text>
         </View>
 
-        <View style={{ alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-            <FontAwesome name="users" size={10} color="#6b7280" style={{ marginRight: 4 }} />
-            <Text style={{ fontSize: 11, color: '#6b7280', fontWeight: '500' }}>Membres</Text>
+        <View style={membersColumnStyle}>
+          <View style={membersHeaderStyle}>
+            <Icon name="users" size={10} color={colors.textSecondary} style={membersIconStyle} />
+            <Text style={statsLabelStyle}>Membres</Text>
           </View>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827' }}>
-            {group.members?.length || 0}
-          </Text>
+          <Text style={membersCountStyle}>{getActiveMemberCount(group.members)}</Text>
         </View>
 
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 11, color: '#6b7280', marginBottom: 4, fontWeight: '500' }}>
-            Cotisation
-          </Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827' }}>
-            {formatCurrency(group.contributionAmount)}
+        <View style={contributionColumnStyle}>
+          <Text style={statsLabelStyle}>Cotisation</Text>
+          <Text style={contributionValueStyle}>
+            {group.contributionAmount.toLocaleString('fr-FR')}{' '}
+            <Text style={currencyStyle}>{group.currency}</Text>
           </Text>
         </View>
       </View>

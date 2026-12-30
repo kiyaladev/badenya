@@ -40,7 +40,7 @@ describe('LoginPage', () => {
       </BrowserRouter>
     );
 
-    expect(screen.getByText('Badenya Admin')).toBeInTheDocument();
+    expect(screen.getByText('Administration Badenya')).toBeInTheDocument();
     expect(screen.getByText('Connectez-vous à votre tableau de bord')).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/mot de passe/i)).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('LoginPage', () => {
       </BrowserRouter>
     );
 
-    expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true });
   });
 
   it('should clear errors on component unmount', () => {

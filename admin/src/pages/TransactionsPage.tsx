@@ -1,15 +1,19 @@
+import ConfirmationModal from '../components/ConfirmationModal';
+import { Toast } from '../components/Feedback';
+import { ErrorMessage } from '../components/Feedback';
+import Pagination from '../components/Pagination';
+import { transactionStatusLabels, transactionTypeLabels } from '../utils/labels';
+import { formatAmount, transactionStatusTone, ui } from '../utils/ui';
+import StatusText from '../components/StatusText';
+import { SearchIcon } from '../components/Icons';
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
+
 import adminService, { type Transaction } from '../services/adminService';
 import { getErrorMessage } from '../utils/errorHandler';
 import { useDebounce } from '../hooks/useDebounce';
-import { useFocusTrap } from '../hooks/useFocusTrap';
 import AdminLayout from '../components/AdminLayout';
 
 export default function TransactionsPage() {
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuthStore();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +26,6 @@ export default function TransactionsPage() {
   const [flagModal, setFlagModal] = useState<string | null>(null);
   const [flagReason, setFlagReason] = useState('');
   const [flagLoading, setFlagLoading] = useState(false);
-  const flagModalRef = useFocusTrap<HTMLDivElement>(!!flagModal);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const limit = 10;
 
@@ -53,12 +56,8 @@ export default function TransactionsPage() {
   }, [currentPage, debouncedSearch, statusFilter, typeFilter]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
     loadTransactions();
-  }, [isAuthenticated, navigate, loadTransactions]);
+  }, [loadTransactions]);
 
   const handleFlagTransaction = async (transactionId: string) => {
     const reason = flagReason.trim();
@@ -80,30 +79,18 @@ export default function TransactionsPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      verified: 'bg-green-100 text-green-800',
-      rejected: 'bg-red-100 text-red-800',
-    };
-    return colors[status] || 'bg-gray-100 text-gray-800';
-  };
-
-  const getTypeLabel = (type: string) => {
-    const types: Record<string, string> = {
-      contribution: 'Contribution',
-      expense: 'Dépense',
-      withdrawal: 'Retrait',
-    };
-    return types[type] || type;
-  };
-
-  const totalPages = Math.ceil(totalTransactions / limit);
+  const getTypeLabel = (type: string) => transactionTypeLabels[type] || type;
+  // Une colonne n'est pas répétée quand le filtre courant fixe déjà sa valeur.
+  const showType = !typeFilter;
+  const showStatus = !statusFilter;
+  const columnCount = 5 + (showType ? 1 : 0) + (showStatus ? 1 : 0);
 
   return (
-    <AdminLayout subtitle="Monitoring des transactions">
+    <AdminLayout subtitle="Suivi des transactions">
         {/* Filters */}
-        <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
           <input
             type="text"
             placeholder="Rechercher..."
@@ -113,122 +100,111 @@ export default function TransactionsPage() {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={`${ui.field} pl-9`}
           />
+          </div>
           <select
+            aria-label="Statut de transaction"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={ui.field}
           >
             <option value="">Tous les statuts</option>
             <option value="pending">En attente</option>
-            <option value="verified">Vérifié</option>
-            <option value="rejected">Rejeté</option>
+            <option value="completed">Terminée</option>
+            <option value="failed">Échouée</option><option value="cancelled">Annulée</option>
           </select>
           <select
+            aria-label="Type de transaction"
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={ui.field}
           >
             <option value="">Tous les types</option>
             <option value="contribution">Contribution</option>
             <option value="expense">Dépense</option>
-            <option value="withdrawal">Retrait</option>
           </select>
         </div>
 
-        {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-            <p>{error}</p>
-          </div>
-        )}
+        {error && <ErrorMessage message={error} />}
 
         {/* Transactions Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Date
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Utilisateur
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Groupe
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Type
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Montant
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Statut
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+        <div tabIndex={0} role="region" aria-label="Tableau des transactions" className={ui.tableWrap}>
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={ui.th}>Date</th>
+                <th className={ui.th}>Utilisateur</th>
+                <th className={ui.th}>Groupe</th>
+                {showType && <th className={ui.th}>Type</th>}
+                <th className={`${ui.th} text-right`}>Montant</th>
+                {showStatus && <th className={ui.th}>Statut</th>}
+                <th className={ui.th}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="divide-y divide-border">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-4 text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                  </td>
-                </tr>
+                Array.from({ length: 5 }, (_, row) => (
+                  <tr key={row} aria-hidden="true">
+                    {Array.from({ length: columnCount }, (_, cell) => (
+                      <td key={cell} className={ui.td}><div className="h-3.5 w-full max-w-28 animate-pulse rounded bg-canvas" /></td>
+                    ))}
+                  </tr>
+                ))
               ) : transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan={columnCount} className="px-4 py-10 text-center text-sm text-ink-muted">
                     Aucune transaction trouvée
                   </td>
                 </tr>
               ) : (
                 transactions.map((transaction) => (
-                  <tr key={transaction._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <tr key={transaction._id} className="hover:bg-canvas">
+                    <td className={`${ui.td} tabular whitespace-nowrap text-ink-muted`}>
                       {new Date(transaction.createdAt).toLocaleDateString('fr-FR', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric',
                       })}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
+                    <td className={`${ui.td} whitespace-nowrap`}>
+                      <div className="font-medium text-ink">
                         {typeof transaction.user === 'object' ? transaction.user?.fullName || 'N/A' : 'N/A'}
                       </div>
-                      <div className="text-sm text-gray-500">{typeof transaction.user === 'object' && transaction.user?.email}</div>
+                      <div className="text-ink-muted">{typeof transaction.user === 'object' && transaction.user?.email}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className={`${ui.td} min-w-40`}>
                       {typeof transaction.group === 'object' ? transaction.group?.name : '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                    {showType && (
+                      <td className={`${ui.td} whitespace-nowrap text-ink-muted`}>
                         {getTypeLabel(transaction.type)}
-                      </span>
+                      </td>
+                    )}
+                    <td className={`${ui.td} tabular whitespace-nowrap text-right font-medium`}>
+                      {formatAmount(transaction.amount, transaction.currency || 'XOF')}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {transaction.amount.toLocaleString()} XOF
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(transaction.status)}`}>
-                        {transaction.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button
-                        onClick={() => { setFlagModal(transaction._id); setFlagReason(''); }}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        Signaler
-                      </button>
+                    {showStatus && (
+                      <td className={`${ui.td} whitespace-nowrap`}>
+                        <StatusText tone={transactionStatusTone[transaction.status] || 'neutral'}>{transactionStatusLabels[transaction.status] || transaction.status}</StatusText>
+                      </td>
+                    )}
+                    <td className={`${ui.td} whitespace-nowrap text-right`}>
+                      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                        {(transaction.flagged || transaction.flag) && <StatusText tone="danger">Signalée</StatusText>}
+                        <button
+                          onClick={() => { setFlagModal(transaction._id); setFlagReason(''); }}
+                          className={ui.rowAction}
+                        >
+                          Signaler
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -237,77 +213,40 @@ export default function TransactionsPage() {
           </table>
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-between">
-            <div className="text-sm text-gray-700">
-              Affichage de {(currentPage - 1) * limit + 1} à {Math.min(currentPage * limit, totalTransactions)} sur {totalTransactions} transactions
-            </div>
-            <div className="flex space-x-2">
-              <button
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Précédent
-              </button>
-              <span className="px-4 py-2 text-sm text-gray-700">
-                Page {currentPage} sur {totalPages}
-              </span>
-              <button
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Suivant
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination page={currentPage} limit={limit} total={totalTransactions} onChange={setCurrentPage} />
 
       {/* Notification Toast */}
-      {notification && (
-        <div role="status" aria-live="polite" className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg ${
-          notification.type === 'success' ? 'bg-green-50 border border-green-200 text-green-700' : 'bg-red-50 border border-red-200 text-red-700'
-        }`}>
-          <div className="flex items-center justify-between">
-            <p>{notification.message}</p>
-            <button onClick={() => setNotification(null)} className="ml-4 text-gray-400 hover:text-gray-600">✕</button>
-          </div>
-        </div>
-      )}
+      {notification && <Toast notification={notification} onClose={() => setNotification(null)} />}
 
       {/* Flag Transaction Modal */}
       {flagModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div ref={flagModalRef} className="bg-white rounded-lg shadow-xl p-6 max-w-sm mx-4" role="dialog" aria-modal="true" aria-labelledby="flag-transaction-title">
-            <h3 id="flag-transaction-title" className="text-lg font-semibold text-gray-900 mb-2">Signaler la transaction</h3>
-            <p className="text-gray-600 mb-4">Veuillez indiquer la raison du signalement :</p>
+        <ConfirmationModal id="flag-transaction-title" title="Signaler la transaction" onClose={() => { setFlagModal(null); setFlagReason(''); }}>
+            <p className="mb-4 text-sm text-ink-muted">Veuillez indiquer la raison du signalement :</p>
             <input
               type="text"
               value={flagReason}
               onChange={(e) => setFlagReason(e.target.value)}
               placeholder="Raison du signalement"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent mb-6"
+              aria-label="Raison du signalement"
+              className={`${ui.field} mb-6`}
               autoFocus
             />
-            <div className="flex justify-end space-x-3">
+            <div className="flex justify-end gap-2">
               <button
                 onClick={() => { setFlagModal(null); setFlagReason(''); }}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className={ui.secondaryButton}
               >
                 Annuler
               </button>
               <button
                 onClick={() => handleFlagTransaction(flagModal)}
                 disabled={!flagReason.trim() || flagLoading}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                className={ui.dangerButton}
               >
                 {flagLoading ? 'Signalement...' : 'Signaler'}
               </button>
             </div>
-          </div>
-        </div>
+        </ConfirmationModal>
       )}
     </AdminLayout>
   );

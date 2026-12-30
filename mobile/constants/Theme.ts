@@ -3,82 +3,56 @@
  * Defines color palette, typography, spacing, and other design tokens
  */
 
+import { operatorBrand, palette } from './palette';
+
+/**
+ * Couleurs de l'app, dérivées de la palette de la charte (constants/palette.js, ../DESIGN.md).
+ * Les clés historiques (primary, text, textSecondary…) restent disponibles et pointent vers
+ * les jetons de la charte : un seul accent sarcelle, des neutres, les états en texte.
+ */
+const buildColors = (p: typeof palette.light, overlay: string) => ({
+  // Jetons de la charte
+  ...p,
+
+  // Alias historiques
+  primary: p.accent,
+  primaryDark: p.accentHover,
+  primaryLight: p.accentWeak,
+  // Plus de couleur secondaire décorative : la charte n'a qu'un accent.
+  secondary: p.accent,
+  secondaryDark: p.accentHover,
+  secondaryLight: p.accentWeak,
+
+  background: p.canvas,
+  card: p.surface,
+
+  text: p.ink,
+  textSecondary: p.inkMuted,
+  textTertiary: p.inkSubtle,
+
+  borderLight: p.canvas,
+
+  error: p.danger,
+  info: p.inkMuted,
+
+  overlay,
+  shadow: 'rgba(0, 0, 0, 0.1)',
+  tabIconDefault: p.inkMuted,
+  tabIconSelected: p.accent,
+});
+
 export const Colors = {
-  light: {
-    // Primary Colors
-    primary: '#0284c7',
-    primaryDark: '#0369a1',
-    primaryLight: '#38bdf8',
-
-    // Secondary Colors
-    secondary: '#c026d3',
-    secondaryDark: '#a21caf',
-    secondaryLight: '#e879f9',
-
-    // Neutral Colors
-    background: '#ffffff',
-    surface: '#f9fafb',
-    card: '#ffffff',
-
-    // Text Colors
-    text: '#111827',
-    textSecondary: '#6b7280',
-    textTertiary: '#9ca3af',
-
-    // Border Colors
-    border: '#e5e7eb',
-    borderLight: '#f3f4f6',
-
-    // Status Colors
-    success: '#10b981',
-    warning: '#f59e0b',
-    error: '#ef4444',
-    info: '#3b82f6',
-
-    // Other
-    overlay: 'rgba(0, 0, 0, 0.5)',
-    shadow: 'rgba(0, 0, 0, 0.1)',
-    tabIconDefault: '#9ca3af',
-    tabIconSelected: '#0284c7',
-  },
-  dark: {
-    // Primary Colors
-    primary: '#38bdf8',
-    primaryDark: '#0284c7',
-    primaryLight: '#7dd3fc',
-
-    // Secondary Colors
-    secondary: '#e879f9',
-    secondaryDark: '#c026d3',
-    secondaryLight: '#f0abfc',
-
-    // Neutral Colors
-    background: '#111827',
-    surface: '#1f2937',
-    card: '#1f2937',
-
-    // Text Colors
-    text: '#f9fafb',
-    textSecondary: '#d1d5db',
-    textTertiary: '#9ca3af',
-
-    // Border Colors
-    border: '#374151',
-    borderLight: '#4b5563',
-
-    // Status Colors
-    success: '#34d399',
-    warning: '#fbbf24',
-    error: '#f87171',
-    info: '#60a5fa',
-
-    // Other
-    overlay: 'rgba(0, 0, 0, 0.7)',
-    shadow: 'rgba(0, 0, 0, 0.3)',
-    tabIconDefault: '#6b7280',
-    tabIconSelected: '#38bdf8',
-  },
+  light: buildColors(palette.light, 'rgba(0, 0, 0, 0.5)'),
+  dark: buildColors(palette.dark, 'rgba(0, 0, 0, 0.7)'),
 };
+
+export type ThemeColors = typeof Colors.light;
+
+/** Pastilles de marque des opérateurs Mobile Money (seule exception à l'accent unique). */
+export const OperatorColors = operatorBrand;
+
+/** Chiffres et montants : tabulaires, pour qu'ils s'alignent d'une ligne à l'autre. */
+export const tabularNums = { fontVariant: ['tabular-nums' as const] };
 
 export const Typography = {
   // Font Families
@@ -129,10 +103,11 @@ export const Spacing = {
 export const BorderRadius = {
   none: 0,
   sm: 4,
-  md: 8,
-  lg: 12,
-  xl: 16,
-  '2xl': 24,
+  // Charte : 6 px pour champs, boutons et cartes.
+  md: 6,
+  lg: 6,
+  xl: 6,
+  '2xl': 6,
   full: 9999,
 };
 

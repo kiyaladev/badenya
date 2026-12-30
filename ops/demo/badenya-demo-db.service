@@ -1,0 +1,19 @@
+[Unit]
+Description=Badenya - base de démonstration isolée
+
+[Service]
+DynamicUser=yes
+StateDirectory=badenya-demo-db
+StateDirectoryMode=0700
+ExecStart=/usr/bin/mongod --dbpath /var/lib/badenya-demo-db --port 27029 --auth --bind_ip 127.0.0.1 --nounixsocket --wiredTigerCacheSizeGB 0.25 --setParameter diagnosticDataCollectionEnabled=false
+Restart=on-failure
+RestartSec=5
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

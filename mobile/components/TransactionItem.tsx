@@ -1,7 +1,17 @@
+import { formatMoney } from '@/utils/format';
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Transaction } from '@/services/transaction.service';
+import { Icon } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
+import type { IconName } from '@/components/ui';
+import {
+  getCategoryLabel,
+  getPaymentMethodLabel,
+  getTransactionStatusLabel,
+  getTransactionTypeLabel,
+} from '@/constants/labels';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -9,78 +19,52 @@ interface TransactionItemProps {
 
 function TransactionItem({ transaction }: TransactionItemProps) {
   const router = useRouter();
+  const colors = useThemeStore(state => state.colors);
 
-  const getTypeIcon = () => {
+  const getTypeIcon = (): IconName => {
     switch (transaction.type) {
       case 'contribution':
-        return '💰';
+        return 'money';
       case 'expense':
-        return '💸';
+        return 'credit-card';
       case 'refund':
-        return '↩️';
+        return 'reply';
       case 'adjustment':
-        return '⚖️';
+        return 'balance-scale';
       default:
-        return '📝';
+        return 'file-text-o';
     }
   };
 
-  const getTypeLabel = () => {
-    switch (transaction.type) {
-      case 'contribution':
-        return 'Contribution';
-      case 'expense':
-        return 'Dépense';
-      case 'refund':
-        return 'Remboursement';
-      case 'adjustment':
-        return 'Ajustement';
-      default:
-        return transaction.type;
-    }
-  };
-
-  const getStatusColor = () => {
+  const getStatusClasses = () => {
     switch (transaction.status) {
       case 'completed':
-        return 'text-green-600';
+        return {
+          dot: 'bg-success dark:bg-success-dark',
+          text: 'text-success dark:text-success-dark',
+        };
       case 'pending':
-        return 'text-yellow-600';
+        return {
+          dot: 'bg-warning dark:bg-warning-dark',
+          text: 'text-warning dark:text-warning-dark',
+        };
       case 'failed':
-        return 'text-red-600';
-      case 'cancelled':
-        return 'text-gray-500';
+        return { dot: 'bg-danger dark:bg-danger-dark', text: 'text-danger dark:text-danger-dark' };
       default:
-        return 'text-gray-600';
-    }
-  };
-
-  const getStatusLabel = () => {
-    switch (transaction.status) {
-      case 'completed':
-        return 'Complété';
-      case 'pending':
-        return 'En attente';
-      case 'failed':
-        return 'Échoué';
-      case 'cancelled':
-        return 'Annulé';
-      default:
-        return transaction.status;
+        return { dot: 'bg-gray-400', text: 'text-gray-600 dark:text-gray-300' };
     }
   };
 
   const formatAmount = () => {
-    const sign = transaction.type === 'contribution' || transaction.type === 'refund' ? '+' : '-';
+    const sign = transaction.type === 'contribution' ? '+' : '-';
+    // Charte : montants en ink ; seul un montant négatif passe en danger.
     const color =
-      transaction.type === 'contribution' || transaction.type === 'refund'
-        ? 'text-green-600'
-        : 'text-red-600';
+      sign === '+' ? 'text-gray-900 dark:text-gray-50' : 'text-danger dark:text-danger-dark';
 
     return (
-      <Text className={`text-base font-bold ${color}`}>
+      <Text className={`text-base font-semibold tabular-nums ${color}`}>
         {sign}
-        {transaction.amount.toLocaleString()} {transaction.currency}
+        {formatMoney(transaction.amount, transaction.currency)}
       </Text>
     );
   };
@@ -96,33 +80,40 @@ function TransactionItem({ transaction }: TransactionItemProps) {
 
   return (
     <TouchableOpacity
-      className="bg-white px-4 py-4 border-b border-gray-100"
+      className="bg-white dark:bg-gray-800 px-4 py-4 border-b border-gray-200 dark:border-gray-700"
       onPress={() => {
         router.push(`/(screens)/transaction-details?id=${transaction._id}`);
       }}
     >
       <View className="flex-row items-center">
         {/* Icon */}
-        <View className="w-12 h-12 bg-gray-100 rounded-full items-center justify-center mr-3">
-          <Text className="text-2xl">{getTypeIcon()}</Text>
+        <View className="w-8 items-center mr-3">
+          <Icon name={getTypeIcon()} size={18} color={colors.inkMuted} />
         </View>
 
         {/* Transaction Info */}
         <View className="flex-1">
-          <Text className="text-gray-800 font-medium mb-1">
-            {transaction.description || getTypeLabel()}
+          <Text className="text-gray-900 dark:text-gray-100 font-medium mb-1">
+            {transaction.description || getTransactionTypeLabel(transaction.type)}
           </Text>
-          <View className="flex-row items-center">
-            <Text className="text-gray-600 text-xs mr-2">{formatDate()}</Text>
+          <View className="flex-row flex-wrap gap-y-1 items-center">
+            <Text className="text-gray-600 dark:text-gray-300 text-xs mr-2">{formatDate()}</Text>
             {transaction.category && (
               <>
-                <View className="w-1 h-1 bg-gray-400 rounded-full mr-2" />
-                <Text className="text-gray-600 text-xs">{transaction.category}</Text>
+                <Text className="text-gray-400 text-xs mr-2">·</Text>
+                <Text className="text-gray-600 dark:text-gray-300 text-xs">
+                  {getCategoryLabel(transaction.category)}
+                </Text>
               </>
             )}
           </View>
           {transaction.status !== 'completed' && (
-            <Text className={`text-xs mt-1 ${getStatusColor()}`}>{getStatusLabel()}</Text>
+            <View className="flex-row items-center mt-1">
+              <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${getStatusClasses().dot}`} />
+              <Text className={`text-xs ${getStatusClasses().text}`}>
+                {getTransactionStatusLabel(transaction.status)}
+              </Text>
+            </View>
           )}
         </View>
 
@@ -130,14 +121,8 @@ function TransactionItem({ transaction }: TransactionItemProps) {
         <View className="items-end">
           {formatAmount()}
           {transaction.paymentMethod && (
-            <Text className="text-gray-500 text-xs mt-1">
-              {transaction.paymentMethod.type === 'mobile_money'
-                ? 'Mobile'
-                : transaction.paymentMethod.type === 'bank_transfer'
-                  ? 'Banque'
-                  : transaction.paymentMethod.type === 'card'
-                    ? 'Carte'
-                    : 'Cash'}
+            <Text className="text-gray-500 dark:text-gray-400 text-xs mt-1">
+              {getPaymentMethodLabel(transaction.paymentMethod.type)}
             </Text>
           )}
         </View>

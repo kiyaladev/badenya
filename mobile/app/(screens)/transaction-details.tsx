@@ -1,14 +1,31 @@
-import { View, Text, ScrollView, TouchableOpacity, Alert, RefreshControl } from 'react-native';
+import { formatMoney } from '@/utils/format';
+import { useReadOnlyDemo } from '@/store/useReadOnlyDemo';
+import { getUploadAccessUrl } from '@/services/upload.service';
+import PrivateReceiptImage from '@/components/PrivateReceiptImage';
+import { useAuthStore } from '@/store/authStore';
+import { Alert } from '@/services/dialog.service';
+import { getErrorMessage } from '@/utils/errorHandler';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Linking } from 'react-native';
 import { useEffect, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTransactionStore } from '@/store/transactionStore';
 import { useGroupStore } from '@/store/groupStore';
-import { Loading } from '@/components/ui';
+import { Icon, Loading, StatusText } from '@/components/ui';
+import type { StatusTone } from '@/components/ui';
+import { useThemeStore } from '@/store/themeStore';
+import type { IconName } from '@/components/ui/Icon';
+import {
+  getOperatorLabel,
+  getPaymentMethodLabel,
+  getTransactionStatusLabel,
+  getTransactionTypeLabel,
+} from '@/constants/labels';
 
 export default function TransactionDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [refreshing, setRefreshing] = useState(false);
+  const colors = useThemeStore(state => state.colors);
 
   const {
     currentTransaction,
@@ -17,7 +34,12 @@ export default function TransactionDetailsScreen() {
     verifyTransaction,
     cancelTransaction,
   } = useTransactionStore();
-  const { groups } = useGroupStore();
+  const { groups, fetchGroupById } = useGroupStore();
+  const readOnly = useReadOnlyDemo();
+  const user = useAuthStore(state => state.user);
+  useEffect(() => {
+    if (currentTransaction?.groupId) fetchGroupById(currentTransaction.groupId);
+  }, [currentTransaction?.groupId, fetchGroupById]);
 
   useEffect(() => {
     if (id) {
@@ -40,26 +62,27 @@ export default function TransactionDetailsScreen() {
   };
 
   const handleVerify = async () => {
-    Alert.alert(
-      'Vérifier la transaction',
-      'Voulez-vous marquer cette transaction comme vérifiée ?',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Vérifier',
-          onPress: async () => {
-            try {
-              await verifyTransaction(id!);
-              Alert.alert('Succès', 'Transaction vérifiée avec succès');
-              loadTransaction();
-            } catch (err: unknown) {
-              const error = err as { message?: string };
-              Alert.alert('Erreur', error.message || 'Impossible de vérifier la transaction');
-            }
-          },
+    Alert.alert('Confirmer la réception', 'Confirmez-vous avoir bien reçu ce montant ?', [
+      { text: 'Retour', style: 'cancel' },
+      {
+        text: 'Confirmer',
+        onPress: async () => {
+          try {
+            const groupId = currentTransaction?.groupId;
+            await verifyTransaction(id!);
+            await Promise.all([
+              loadTransaction(),
+              groupId ? fetchGroupById(groupId) : Promise.resolve(),
+            ]);
+            Alert.alert('Succès', 'Réception confirmée');
+          } catch (err: unknown) {
+            // Shows the API message (e.g. financial storage unavailable)
+            // instead of axios' generic "Request failed with status code".
+            Alert.alert('Erreur', getErrorMessage(err, 'Impossible de confirmer la réception'));
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const handleCancel = async () => {
@@ -70,7 +93,9 @@ export default function TransactionDetailsScreen() {
         style: 'destructive',
         onPress: async () => {
           try {
+            const groupId = currentTransaction?.groupId;
             await cancelTransaction(id!);
+            if (groupId) await fetchGroupById(groupId);
             Alert.alert('Succès', 'Transaction annulée', [
               {
                 text: 'OK',
@@ -78,8 +103,7 @@ export default function TransactionDetailsScreen() {
               },
             ]);
           } catch (err: unknown) {
-            const error = err as { message?: string };
-            Alert.alert('Erreur', error.message || "Impossible d'annuler la transaction");
+            Alert.alert('Erreur', getErrorMessage(err, "Impossible d'annuler la transaction"));
           }
         },
       },
@@ -92,15 +116,20 @@ export default function TransactionDetailsScreen() {
 
   if (!currentTransaction) {
     return (
-      <View className="flex-1 bg-gray-50 items-center justify-center px-6">
-        <Text className="text-6xl mb-4">❌</Text>
-        <Text className="text-gray-800 text-xl font-bold mb-2">Transaction introuvable</Text>
-        <Text className="text-gray-600 text-center mb-6">
+      <View className="flex-1 bg-gray-50 dark:bg-gray-950 items-center justify-center px-6">
+        <Icon name="times-circle" size={48} color={colors.inkMuted} />
+        <Text
+          accessibilityRole="header"
+          className="text-gray-900 dark:text-gray-100 text-xl font-semibold mt-3 mb-2"
+        >
+          Transaction introuvable
+        </Text>
+        <Text className="text-gray-600 dark:text-gray-300 text-center mb-6">
           Cette transaction n'existe pas ou a été supprimée
         </Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="bg-primary-600 py-3 px-6 rounded-lg"
+          className="bg-primary-600 active:bg-primary-700 py-3 px-6 rounded-control"
         >
           <Text className="text-white font-semibold">Retour</Text>
         </TouchableOpacity>
@@ -111,66 +140,37 @@ export default function TransactionDetailsScreen() {
   const transaction = currentTransaction;
   const group = groups.find(g => g._id === transaction.groupId);
 
-  // Get status styling
-  const getStatusColor = () => {
+  const getStatusTone = (): StatusTone => {
     switch (transaction.status) {
       case 'completed':
-        return 'text-green-600 bg-green-50';
+        return 'success';
       case 'pending':
-        return 'text-yellow-600 bg-yellow-50';
+        return 'warning';
       case 'failed':
-        return 'text-red-600 bg-red-50';
-      case 'cancelled':
-        return 'text-gray-600 bg-gray-50';
+        return 'danger';
       default:
-        return 'text-gray-600 bg-gray-50';
+        return 'neutral';
     }
   };
 
-  const getStatusLabel = () => {
-    switch (transaction.status) {
-      case 'completed':
-        return 'Complétée';
-      case 'pending':
-        return 'En attente';
-      case 'failed':
-        return 'Échouée';
-      case 'cancelled':
-        return 'Annulée';
-      default:
-        return transaction.status;
-    }
-  };
+  const getStatusLabel = () => getTransactionStatusLabel(transaction.status);
 
-  const getTypeIcon = () => {
+  const getTypeIcon = (): IconName => {
     switch (transaction.type) {
       case 'contribution':
-        return '💰';
+        return 'money';
       case 'expense':
-        return '💸';
+        return 'credit-card';
       case 'refund':
-        return '↩️';
+        return 'reply';
       case 'adjustment':
-        return '⚖️';
+        return 'balance-scale';
       default:
-        return '📝';
+        return 'file-text-o';
     }
   };
 
-  const getTypeLabel = () => {
-    switch (transaction.type) {
-      case 'contribution':
-        return 'Contribution';
-      case 'expense':
-        return 'Dépense';
-      case 'refund':
-        return 'Remboursement';
-      case 'adjustment':
-        return 'Ajustement';
-      default:
-        return transaction.type;
-    }
-  };
+  const getTypeLabel = () => getTransactionTypeLabel(transaction.type);
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('fr-FR', {
@@ -182,73 +182,89 @@ export default function TransactionDetailsScreen() {
     });
   };
 
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: transaction.currency || 'XOF',
-    }).format(amount);
-  };
+  const member = group?.members.find(
+    member => member.userId === user?._id && (!member.status || member.status === 'active')
+  );
+  const canManage = member?.role === 'admin' || member?.role === 'treasurer';
+  const canVerify = transaction.status === 'pending' && canManage;
+  const canCancel =
+    transaction.status === 'pending' && (canManage || transaction.initiatedBy._id === user?._id);
 
-  const canVerify = transaction.status === 'pending';
-  const canCancel = transaction.status === 'pending';
+  const openAttachment = async (url?: string) => {
+    if (!url) return;
+    try {
+      const accessUrl = await getUploadAccessUrl(url);
+      if (await Linking.canOpenURL(accessUrl)) {
+        await Linking.openURL(accessUrl);
+      }
+    } catch {
+      Alert.alert('Erreur', "Impossible d'ouvrir la pièce jointe");
+    }
+  };
 
   return (
     <ScrollView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-gray-50 dark:bg-gray-950"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="p-4">
         {/* Header Card */}
-        <View className="bg-white rounded-xl p-6 mb-4">
-          <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center">
-              <Text className="text-4xl mr-3">{getTypeIcon()}</Text>
-              <View>
-                <Text className="text-gray-800 text-xl font-bold">{getTypeLabel()}</Text>
-                {group && <Text className="text-gray-600 text-sm">{group.name}</Text>}
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-5 mb-4">
+          <View className="flex-row items-start justify-between mb-4">
+            <View className="flex-row items-center flex-1 mr-3">
+              <View className="w-10 mr-3 items-center">
+                <Icon name={getTypeIcon()} size={22} color={colors.inkMuted} />
+              </View>
+              <View className="flex-1">
+                <Text
+                  accessibilityRole="header"
+                  className="text-gray-900 dark:text-gray-100 text-xl font-semibold"
+                >
+                  {getTypeLabel()}
+                </Text>
+                {group && (
+                  <Text className="text-gray-600 dark:text-gray-300 text-sm">{group.name}</Text>
+                )}
               </View>
             </View>
-            <View className={`px-3 py-1 rounded-full ${getStatusColor()}`}>
-              <Text className="font-semibold text-sm">{getStatusLabel()}</Text>
-            </View>
+            <StatusText tone={getStatusTone()} label={getStatusLabel()} />
           </View>
 
-          <View className="border-t border-gray-200 pt-4">
+          <View className="border-t border-gray-200 dark:border-gray-700 pt-4">
             <Text
-              className={`text-3xl font-bold ${
-                transaction.type === 'contribution' ? 'text-green-600' : 'text-red-600'
+              className={`text-3xl font-semibold tabular-nums ${
+                transaction.type === 'contribution'
+                  ? 'text-gray-900 dark:text-gray-50'
+                  : 'text-danger dark:text-danger-dark'
               }`}
             >
               {transaction.type === 'contribution' ? '+' : '-'}
-              {formatAmount(transaction.amount)}
+              {formatMoney(transaction.amount, transaction.currency)}
             </Text>
           </View>
         </View>
 
         {/* Details Card */}
-        <View className="bg-white rounded-xl p-4 mb-4">
-          <Text className="text-gray-800 text-lg font-bold mb-4">Détails</Text>
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
+          <Text
+            accessibilityRole="header"
+            className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-4"
+          >
+            Détails
+          </Text>
 
           {/* Description */}
           {transaction.description && (
             <View className="mb-4">
-              <Text className="text-gray-600 text-sm mb-1">Description</Text>
-              <Text className="text-gray-800">{transaction.description}</Text>
-            </View>
-          )}
-
-          {/* Category */}
-          {transaction.category && (
-            <View className="mb-4">
-              <Text className="text-gray-600 text-sm mb-1">Catégorie</Text>
-              <Text className="text-gray-800">{transaction.category}</Text>
+              <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Description</Text>
+              <Text className="text-gray-900 dark:text-gray-100">{transaction.description}</Text>
             </View>
           )}
 
           {/* Initiated By */}
           <View className="mb-4">
-            <Text className="text-gray-600 text-sm mb-1">Initié par</Text>
-            <Text className="text-gray-800">
+            <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Auteur</Text>
+            <Text className="text-gray-900 dark:text-gray-100">
               {transaction.initiatedBy.fullName}
             </Text>
           </View>
@@ -256,20 +272,17 @@ export default function TransactionDetailsScreen() {
           {/* Payment Method */}
           {transaction.paymentMethod && (
             <View className="mb-4">
-              <Text className="text-gray-600 text-sm mb-1">Méthode de paiement</Text>
-              <View className="flex-row items-center">
-                <Text className="text-gray-800 mr-2">
-                  {transaction.paymentMethod.type === 'cash' && '💵 Espèces'}
-                  {transaction.paymentMethod.type === 'mobile_money' && '📱 Mobile Money'}
-                  {transaction.paymentMethod.type === 'bank_transfer' && '🏦 Virement'}
-                  {transaction.paymentMethod.type === 'card' && '💳 Carte'}
-                </Text>
-                {transaction.paymentMethod.provider && (
-                  <Text className="text-gray-600">({transaction.paymentMethod.provider})</Text>
-                )}
-              </View>
+              <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">
+                Mode de paiement
+              </Text>
+              <Text className="text-gray-900 dark:text-gray-100">
+                {getPaymentMethodLabel(transaction.paymentMethod.type)}
+                {transaction.paymentMethod.provider
+                  ? ` · ${getOperatorLabel(transaction.paymentMethod.provider)}`
+                  : ''}
+              </Text>
               {transaction.paymentMethod.reference && (
-                <Text className="text-gray-600 text-sm mt-1">
+                <Text className="text-gray-600 dark:text-gray-300 text-sm mt-1">
                   Réf: {transaction.paymentMethod.reference}
                 </Text>
               )}
@@ -278,67 +291,93 @@ export default function TransactionDetailsScreen() {
 
           {/* Dates */}
           <View className="mb-4">
-            <Text className="text-gray-600 text-sm mb-1">Date de création</Text>
-            <Text className="text-gray-800">{formatDate(transaction.createdAt)}</Text>
+            <Text className="text-gray-600 dark:text-gray-300 text-sm mb-1">Date</Text>
+            <Text className="text-gray-900 dark:text-gray-100">
+              {formatDate(transaction.createdAt)}
+            </Text>
           </View>
-
-          {transaction.processedAt && (
-            <View className="mb-4">
-              <Text className="text-gray-600 text-sm mb-1">Date de traitement</Text>
-              <Text className="text-gray-800">{formatDate(transaction.processedAt)}</Text>
-            </View>
-          )}
-
-          {/* Notes */}
-          {transaction.metadata?.notes && (
-            <View className="mb-4">
-              <Text className="text-gray-600 text-sm mb-1">Notes</Text>
-              <Text className="text-gray-800">{transaction.metadata.notes}</Text>
-            </View>
-          )}
         </View>
+
+        {transaction.validatedAt && (
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
+            <Text className="text-gray-900 dark:text-gray-100">
+              Validée le {new Date(transaction.validatedAt).toLocaleString('fr-FR')}
+              {transaction.validatedBy &&
+              typeof transaction.validatedBy === 'object' &&
+              transaction.validatedBy.fullName
+                ? ` par ${transaction.validatedBy.fullName}`
+                : ''}
+            </Text>
+          </View>
+        )}
 
         {/* Attachments */}
         {transaction.attachments && transaction.attachments.length > 0 && (
-          <View className="bg-white rounded-xl p-4 mb-4">
-            <Text className="text-gray-800 text-lg font-bold mb-3">Pièces jointes</Text>
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
+            <Text
+              accessibilityRole="header"
+              className="text-gray-900 dark:text-gray-100 text-lg font-semibold mb-3"
+            >
+              Justificatifs
+            </Text>
             {transaction.attachments.map((attachment, index) => (
               <TouchableOpacity
                 key={index}
-                className="flex-row items-center p-3 bg-gray-50 rounded-lg mb-2"
+                className="flex-row items-center p-3 bg-gray-50 dark:bg-gray-950 rounded-control mb-2"
+                onPress={() => openAttachment(attachment.url)}
+                disabled={!attachment.url}
+                accessibilityRole="button"
+                accessibilityLabel={`Ouvrir ${attachment.name}`}
               >
-                <Text className="text-2xl mr-3">{attachment.type === 'image' ? '🖼️' : '📄'}</Text>
+                {attachment.type === 'image' && attachment.url ? (
+                  <PrivateReceiptImage url={attachment.url} />
+                ) : (
+                  <Icon
+                    name={attachment.type === 'image' ? 'image' : 'file-text-o'}
+                    size={20}
+                    color={colors.inkMuted}
+                  />
+                )}
                 <View className="flex-1">
-                  <Text className="text-gray-800 font-medium">{attachment.name}</Text>
-                  <Text className="text-gray-600 text-sm">{attachment.filename}</Text>
+                  <Text className="text-gray-900 dark:text-gray-100 font-medium">
+                    {attachment.name}
+                  </Text>
+                  <Text className="text-gray-600 dark:text-gray-300 text-sm">
+                    {attachment.filename}
+                  </Text>
                 </View>
-                <Text className="text-primary-600">›</Text>
+                {attachment.url && <Icon name="external-link" size={14} color={colors.accent} />}
               </TouchableOpacity>
             ))}
           </View>
         )}
 
         {/* Actions */}
-        {(canVerify || canCancel) && (
-          <View className="bg-white rounded-xl p-4 mb-4">
-            <Text className="text-gray-800 text-lg font-bold mb-3">Actions</Text>
-
+        {!readOnly && (canVerify || canCancel) && (
+          <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-control p-4 mb-4">
             {canVerify && (
               <TouchableOpacity
                 onPress={handleVerify}
-                className="bg-green-600 py-3 rounded-lg mb-3"
+                className="bg-primary-600 active:bg-primary-700 py-3 rounded-control mb-3"
               >
-                <Text className="text-white text-center font-semibold">
-                  ✓ Vérifier la transaction
-                </Text>
+                <View className="flex-row items-center justify-center">
+                  <Icon name="check" size={16} color={colors.onAccent} />
+                  <Text className="text-white font-semibold ml-2">Confirmer la réception</Text>
+                </View>
               </TouchableOpacity>
             )}
 
             {canCancel && (
-              <TouchableOpacity onPress={handleCancel} className="bg-red-600 py-3 rounded-lg">
-                <Text className="text-white text-center font-semibold">
-                  ✕ Annuler la transaction
-                </Text>
+              <TouchableOpacity
+                onPress={handleCancel}
+                className="py-3 rounded-control border border-gray-200 dark:border-gray-700 active:bg-gray-50"
+              >
+                <View className="flex-row items-center justify-center">
+                  <Icon name="times" size={16} color={colors.inkMuted} />
+                  <Text className="text-gray-600 dark:text-gray-300 font-semibold ml-2">
+                    Annuler la transaction
+                  </Text>
+                </View>
               </TouchableOpacity>
             )}
           </View>

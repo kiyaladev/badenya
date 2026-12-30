@@ -1,19 +1,25 @@
-import { View, Text, ScrollView, TouchableOpacity, Alert, Image, Keyboard } from 'react-native';
+import { Alert } from '@/services/dialog.service';
+import { getErrorMessage } from '@/utils/errorHandler';
+import { View, Text, ScrollView, TouchableOpacity, Image, Keyboard } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/authStore';
-import { Button, Input } from '@/components/ui';
+import { Button, Icon, Input } from '@/components/ui';
+import type { UpdateProfileData } from '@/services/auth.service';
 import {
   showImagePicker,
   saveImageLocally,
   deleteImageLocally,
+  uploadImage,
   ImageInfo,
 } from '@/services/upload.service';
 import logger from '@/services/logger';
+import { useThemeStore } from '@/store/themeStore';
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const { user, updateProfile } = useAuthStore();
+  const colors = useThemeStore(state => state.colors);
 
   const [formData, setFormData] = useState({
     fullName: user?.fullName || '',
@@ -91,17 +97,24 @@ export default function EditProfileScreen() {
       setLoading(true);
 
       // Prepare update data
-      const updateData: Record<string, string> = {
+      const updateData: UpdateProfileData = {
         ...formData,
       };
 
-      // Add avatar if selected
       if (avatar) {
-        updateData.avatar = avatar.uri;
+        const uploadedAvatar = await uploadImage(avatar, { purpose: 'avatar' });
+        updateData.avatar = {
+          url: uploadedAvatar.url,
+          filename: uploadedAvatar.filename,
+        };
       }
 
       // Call backend API to update profile
       await updateProfile(updateData);
+
+      if (avatar) {
+        await deleteImageLocally(avatar.uri);
+      }
 
       Alert.alert('Succès', 'Votre profil a été mis à jour', [
         {
@@ -110,20 +123,26 @@ export default function EditProfileScreen() {
         },
       ]);
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      Alert.alert('Erreur', error.message || 'Impossible de mettre à jour le profil');
+      Alert.alert('Erreur', getErrorMessage(err, 'Impossible de mettre à jour le profil'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView className="flex-1 bg-gray-50 dark:bg-gray-950">
       <View className="px-6 py-6">
         {/* Header */}
         <View className="mb-6">
-          <Text className="text-2xl font-bold text-gray-800 mb-2">Modifier le profil</Text>
-          <Text className="text-gray-600">Mettez à jour vos informations personnelles</Text>
+          <Text
+            accessibilityRole="header"
+            className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-2"
+          >
+            Modifier le profil
+          </Text>
+          <Text className="text-gray-600 dark:text-gray-300">
+            Mettez à jour vos informations personnelles
+          </Text>
         </View>
 
         {/* Avatar Section */}
@@ -134,15 +153,23 @@ export default function EditProfileScreen() {
               className="w-24 h-24 rounded-full mb-3"
               resizeMode="cover"
             />
+          ) : user?.avatar?.url ? (
+            <Image
+              source={{ uri: user.avatar.url }}
+              className="w-24 h-24 rounded-full mb-3"
+              resizeMode="cover"
+            />
           ) : (
-            <View className="w-24 h-24 bg-primary-100 rounded-full items-center justify-center mb-3">
-              <Text className="text-4xl font-bold text-primary-600">
+            <View className="w-24 h-24 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full items-center justify-center mb-3">
+              <Text className="text-4xl font-semibold text-gray-600 dark:text-gray-300">
                 {formData.fullName[0]?.toUpperCase() || 'U'}
               </Text>
             </View>
           )}
           <TouchableOpacity onPress={handleChooseAvatar}>
-            <Text className="text-primary-600 font-medium">Changer la photo de profil</Text>
+            <Text className="text-primary-600 dark:text-primary-400 font-medium py-2">
+              Changer la photo de profil
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -175,7 +202,7 @@ export default function EditProfileScreen() {
             label="Téléphone *"
             value={formData.phone}
             onChangeText={text => setFormData({ ...formData, phone: text })}
-            placeholder="+223 XX XX XX XX"
+            placeholder="+225 07 XX XX XX XX"
             error={errors.phone}
             keyboardType="phone-pad"
           />
@@ -190,16 +217,15 @@ export default function EditProfileScreen() {
           />
         </View>
 
-        <View className="mb-6">
-          <Button title="Annuler" onPress={() => router.back()} variant="secondary" />
-        </View>
-
         {/* Additional Info */}
-        <View className="bg-blue-50 p-4 rounded-lg">
-          <Text className="text-blue-800 text-sm">
-            💡 <Text className="font-semibold">Note:</Text> Certaines informations comme votre email
-            peuvent nécessiter une vérification avant d'être modifiées.
-          </Text>
+        <View className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded-control">
+          <View className="flex-row">
+            <Icon name="info-circle" size={14} color={colors.inkMuted} />
+            <Text className="text-gray-600 dark:text-gray-300 text-sm ml-2 flex-1">
+              <Text className="font-semibold">Note:</Text> Certaines informations comme votre email
+              peuvent nécessiter une vérification avant d'être modifiées.
+            </Text>
+          </View>
         </View>
       </View>
     </ScrollView>
