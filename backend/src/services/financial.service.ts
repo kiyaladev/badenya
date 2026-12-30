@@ -1,4 +1,4 @@
-import { enqueueEvent, flushEvents } from "./events.service";
+import { enqueueEvent, notifyEventCommit } from "./events.service";
 import mongoose, { ClientSession, FilterQuery } from "mongoose";
 import { Group, Transaction, Proposal } from "../models";
 import { activeMember } from "../utils/membership";
@@ -119,9 +119,7 @@ export function rethrowFinancialConflict(error: unknown): never {
 
 /** Financial confirmations must not wait for the next background tick. */
 export function notifyFinancialCommit(): void {
-  setImmediate(() => {
-    void flushEvents().catch(() => undefined);
-  });
+  notifyEventCommit();
 }
 
 function checkedSum(current: number, delta: number, factor: number): number {

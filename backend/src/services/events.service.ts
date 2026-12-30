@@ -21,16 +21,38 @@ export async function enqueueEvent(
   );
 }
 let delivering = false;
+let rerunRequested = false;
+let flushScheduled = false;
 
 /** Run the outbox right after a commit instead of waiting for the next tick. */
 export async function flushEvents() {
-  if (delivering) return;
+  if (delivering) {
+    rerunRequested = true;
+    return;
+  }
   delivering = true;
   try {
-    await deliverEvents();
+    do {
+      rerunRequested = false;
+      await deliverEvents();
+    } while (rerunRequested);
   } finally {
     delivering = false;
   }
+}
+
+/** Schedule an outbox pass once the surrounding commit has completed. */
+export function notifyEventCommit(): void {
+  if (flushScheduled) return;
+  flushScheduled = true;
+  setImmediate(() => {
+    flushScheduled = false;
+    void flushEvents().catch((error) =>
+      logger.warn("Notification delivery failed", {
+        error: error instanceof Error ? error.message : "unknown",
+      }),
+    );
+  });
 }
 
 export async function deliverEvents() {
@@ -148,5 +170,6 @@ export async function deliverEvents() {
 export async function groupEvent(group: IGroup, action: string, type: NotificationType, title: string, message: string) {
   try {
     await enqueueEvent(`group:${group.id}:${group.get('__v') || 0}:${action}`,group._id,type,title,message.slice(0,500));
+    notifyEventCommit();
   } catch (error) { logger.warn('Group notification persistence failed', {groupId:group.id,action,error:error instanceof Error ? error.message : 'unknown'}); }
 }

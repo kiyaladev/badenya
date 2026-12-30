@@ -1,5 +1,6 @@
 import request from "supertest";
-import { Group, Transaction, User } from "../../models";
+import { Group, Transaction, User, Proposal, Notification } from "../../models";
+import DomainEvent from "../../models/DomainEvent";
 import { financialFixture } from "../helpers/financial-fixture";
 
 const fixture = financialFixture();
@@ -206,6 +207,59 @@ it("réordonne les bénéficiaires sans inverser les dates des tours", async () 
     "2027-02-01T00:00:00.000Z",
     "2027-03-01T00:00:00.000Z",
   ]);
+});
+
+it("refuse un montant décimal en XOF pour une proposition", async () => {
+  const result = await request(fixture.app)
+    .post(`/api/v1/groups/${fixture.groupId}/proposals`)
+    .set(fixture.auth())
+    .send({
+      title: "Achat décimal",
+      description: "Montant non comptabilisable",
+      category: "other",
+      amount: 100.5,
+    });
+  expect(result.status).toBe(400);
+  expect(result.body.code).toBe("INVALID_AMOUNT_PRECISION");
+  expect(await Proposal.countDocuments()).toBe(0);
+});
+
+it("livre immédiatement la notification d’une proposition créée", async () => {
+  const created = await request(fixture.app)
+    .post(`/api/v1/groups/${fixture.groupId}/proposals`)
+    .set(fixture.auth())
+    .send({
+      title: "Achat valide",
+      description: "Montant entier",
+      category: "other",
+      amount: 100,
+    })
+    .expect(201);
+  const eventKey = `proposal:${created.body.data.proposal._id}:created`;
+  let delivered = false;
+  for (let attempt = 0; attempt < 100 && !delivered; attempt += 1) {
+    const event = await DomainEvent.findOne({ key: eventKey }).lean();
+    delivered = Boolean(event?.deliveredAt);
+    if (!delivered) await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  expect(delivered).toBe(true);
+  expect(
+    await Notification.countDocuments({ eventKey: `${eventKey}:${fixture.actor}` }),
+  ).toBe(1);
+});
+
+it("retourne le solde du groupe après validation d’une cotisation", async () => {
+  const created = await create({ type: "contribution", amount: 500, paymentMethod: "cash" })
+    .set("Idempotency-Key", "balance-response")
+    .expect(201);
+  const verified = await request(fixture.app)
+    .put(`/api/v1/transactions/${created.body.data.transaction._id}/verify`)
+    .set(fixture.auth())
+    .send({})
+    .expect(200);
+  expect(verified.body.data.transaction.status).toBe("completed");
+  expect(verified.body.data.group).toMatchObject({ balance: 1500, currency: "XOF" });
+  expect((await Group.findById(fixture.groupId))?.balance).toBe(1500);
 });
 
 it("retourne le solde engagé après un décaissement", async () => {

@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { closeDueProposals } from "./services/proposal-lifecycle.service";
-import { deliverEvents } from "./services/events.service";
+import { flushEvents } from "./services/events.service";
 import { sendDueReminders } from "./services/reminder.service";
 import mongoose from "mongoose";
 import { capabilities } from "./services/capabilities.service";
@@ -226,7 +226,7 @@ export const startServer = async () => {
         );
       } finally {
         try {
-          await deliverEvents();
+          await flushEvents();
         } catch (error) {
           logger.warn(
             "Notification job failed",

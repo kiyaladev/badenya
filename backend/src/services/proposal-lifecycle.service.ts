@@ -2,9 +2,10 @@ import logger from "../utils/logger";
 import { atomic, BusinessError } from "./financial.service";
 import { Group, Proposal } from "../models";
 import { activeMember, entityId } from "../utils/membership";
-import { enqueueEvent } from "./events.service";
+import { enqueueEvent, notifyEventCommit } from "./events.service";
 export async function decideProposal(id: string, actor?: string) {
-  return atomic(async (session) => {
+  let enqueued = false;
+  const proposal = await atomic(async (session) => {
     const proposal = await Proposal.findById(id).session(session);
     if (!proposal) throw new BusinessError(404, "Proposition introuvable");
     const group = await Group.findById(proposal.groupId).session(session);
@@ -70,8 +71,11 @@ export async function decideProposal(id: string, actor?: string) {
       { proposalId: proposal._id },
       session,
     );
+    enqueued = true;
     return proposal;
   });
+  if (enqueued) notifyEventCommit();
+  return proposal;
 }
 export async function closeDueProposals() {
   const due = await Proposal.find({

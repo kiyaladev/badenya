@@ -1,10 +1,11 @@
 import { validateAttachments } from "../services/upload.service";
 import { decideProposal } from "../services/proposal-lifecycle.service";
-import { enqueueEvent } from "../services/events.service";
+import { enqueueEvent, notifyEventCommit } from "../services/events.service";
 import { activeMember } from "../utils/membership";
 import {
   atomic,
   executeFinancialProposal,
+  assertAmountPrecision,
   BusinessError,
 } from "../services/financial.service";
 import { entityId } from "../utils/membership";
@@ -36,6 +37,7 @@ export const createProposal = async (
       const amount = Number(req.body.amount);
       if (!Number.isFinite(amount) || amount <= 0)
         throw new BusinessError(400, "Montant positif requis");
+      assertAmountPrecision(group.currency, amount);
       const month = new Date();
       month.setUTCDate(1);
       month.setUTCHours(0, 0, 0, 0);
@@ -86,6 +88,7 @@ export const createProposal = async (
       );
       return saved;
     });
+    notifyEventCommit();
     await proposal.populate("proposedBy", "fullName email avatar");
     await proposal.populate("groupId", "name type currency");
     res.status(201).json({ status: "success", data: { proposal } });
